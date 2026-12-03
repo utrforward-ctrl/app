@@ -1,0 +1,390 @@
+import { Icon } from "@/components/Icon";
+import { FlipCard } from "@/components/FlipCard";
+import { useCards } from "@/contexts/CardsContext";
+import { useColors } from "@/hooks/useColors";
+import { useTranslations } from "@/hooks/useTranslations";
+import { applyForget, applyManual, applyRemember } from "@/utils/srsUtils";
+import * as Haptics from "expo-haptics";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Alert,
+  BackHandler,
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+export default function Session() {
+  const c = useColors();
+  const t = useTranslations();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{
+    ids?: string;
+    label?: string;
+    isNew?: string;
+    isBrowse?: string;
+  }>();
+
+  const idList = useMemo(
+    () => (params.ids ?? "").split(",").filter(Boolean),
+    [params.ids],
+  );
+  const label = params.label ?? t.sessionDefault;
+  const isNewFlow = params.isNew === "1";
+  const isBrowseMode = params.isBrowse === "1";
+
+  const { cards, updateCard, deleteCard, recordReviewDay } = useCards();
+
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [manualMode, setManualMode] = useState(false);
+  const [done, setDone] = useState(false);
+  const [sessionStats, setSessionStats] = useState({ forget: 0, remember: 0, manual: 0, viewed: 0 });
+
+  const cardId = idList[index];
+  const card = cards.find((c) => c.id === cardId);
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const [endEditingSignal, setEndEditingSignal] = useState(0);
+  const editing = editingCardId === cardId && editingCardId !== null;
+  const handleEditingChange = useCallback((next: boolean) => {
+    setEditingCardId(current => next ? cardId : current === cardId ? null : current);
+  }, [cardId]);
+  const finishEditing = useCallback(() => {
+    setEditingCardId(null);
+    setEndEditingSignal(signal => signal + 1);
+    Keyboard.dismiss();
+  }, []);
+
+  useEffect(() => {
+    if (!editing || Platform.OS === "web") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      finishEditing();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [editing, finishEditing]);
+
+  useEffect(() => {
+    setFlipped(false);
+    setManualMode(false);
+  }, [index]);
+
+  if (!card) {
+    return (
+      <View style={[styles.root, { backgroundColor: c.background }]}>
+        <Stack.Screen options={{ title: label, headerShown: false }} />
+        <View style={[styles.emptyWrap, { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 20) }]}>
+          <Text style={[styles.emptyTitle, { color: c.foreground }]}>{t.cardNotFound}</Text>
+          <Pressable
+            onPress={() => router.replace("/")}
+            style={[styles.btn, { backgroundColor: c.primary }]}
+          >
+            <Text style={[styles.btnText, { color: c.primaryForeground }]}>{t.goHome}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  const goNext = () => {
+    Keyboard.dismiss();
+    setEditingCardId(null);
+    if (index + 1 >= idList.length) {
+      if (isBrowseMode) {
+        setDone(true);
+      } else {
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.replace("/");
+      }
+    } else {
+      setIndex(index + 1);
+    }
+  };
+
+  const handleRemember = () => {
+    if (!isBrowseMode) { updateCard(card.id, applyRemember(card)); recordReviewDay(); }
+    setSessionStats(s => ({ ...s, remember: s.remember + 1 }));
+    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    goNext();
+  };
+
+  const handleForget = () => {
+    if (!isBrowseMode) { updateCard(card.id, applyForget(card)); recordReviewDay(); }
+    setSessionStats(s => ({ ...s, forget: s.forget + 1 }));
+    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    goNext();
+  };
+
+  const handleManualMode = () => {
+    if (!flipped) setFlipped(true);
+    setManualMode(true);
+  };
+
+  const handleManualSave = () => {
+    updateCard(card.id, applyManual(card));
+    recordReviewDay();
+    setSessionStats(s => ({ ...s, manual: s.manual + 1 }));
+    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    goNext();
+  };
+
+  const handleSkip = () => goNext();
+  const handleViewed = () => {
+    if (isBrowseMode) setSessionStats(s => ({ ...s, viewed: s.viewed + 1 }));
+    goNext();
+  };
+
+  const handleDelete = () => {
+    const doDelete = () => { deleteCard(card.id); goNext(); };
+    if (Platform.OS === "web") {
+      if (confirm(t.deleteCardConfirm)) doDelete();
+    } else {
+      Alert.alert(
+        t.deleteCardTitle,
+        t.deleteCardMessage,
+        [
+          { text: t.cancel, style: "cancel" },
+          { text: t.deleteAction, style: "destructive", onPress: doDelete },
+        ],
+      );
+    }
+  };
+
+  if (done) {
+    const total = sessionStats.forget + sessionStats.remember + sessionStats.manual + sessionStats.viewed;
+    return (
+      <View style={[styles.root, { backgroundColor: c.background }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={[styles.doneWrap, { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 20) + 16, paddingBottom: insets.bottom + 24 }]}>
+          <View style={[styles.doneIcon, { backgroundColor: c.primary + "22" }]}>
+            <Icon name="check-circle" size={32} color={c.primary} />
+          </View>
+          <Text style={[styles.doneTitle, { color: c.foreground }]}>{t.done}</Text>
+          <Text style={[styles.doneSub, { color: c.mutedForeground }]}>{t.deckCompleted(label)}</Text>
+          {total > 0 && (
+            <View style={[styles.statsCard, { backgroundColor: c.card, borderColor: c.border }]}>
+              <Text style={[styles.statsHeading, { color: c.mutedForeground }]}>{t.sessionResults}</Text>
+              <StatRow label={t.forgot} value={sessionStats.forget} color="#dc2626" c={c} />
+              <StatRow label={t.remembered} value={sessionStats.remember} color={c.primary} c={c} />
+              <StatRow label={t.manual} value={sessionStats.manual} color={c.mutedForeground} c={c} />
+              <StatRow label={t.viewed} value={sessionStats.viewed} color={c.mutedForeground} c={c} />
+            </View>
+          )}
+          <Pressable
+            onPress={() => router.replace("/")}
+            style={({ pressed }) => [styles.doneBtn, { backgroundColor: c.primary, opacity: pressed ? 0.85 : 1 }]}
+          >
+            <Icon name="chevron-left" size={16} color={c.primaryForeground} />
+            <Text style={[styles.doneBtnText, { color: c.primaryForeground }]}>{t.goHome}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  const webPad = Platform.OS === "web" ? 67 : 0;
+  const isLast = index + 1 >= idList.length;
+  const rememberCount = card.rememberCount ?? 0;
+  const nextRememberLabel = t.scheduleLabel(rememberCount);
+
+  const renderFooter = () => {
+    if (isNewFlow && !flipped) {
+      return (
+        <Pressable
+          onPress={() => setFlipped(true)}
+          style={({ pressed }) => [styles.singleBtn, { backgroundColor: c.primary, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+        >
+          <Text style={[styles.singleBtnText, { color: c.primaryForeground }]}>{t.nextAnswer}</Text>
+          <Icon name="arrow-right" size={18} color={c.primaryForeground} />
+        </Pressable>
+      );
+    }
+
+    if (manualMode) {
+      return (
+        <Pressable
+          onPress={handleManualSave}
+          style={({ pressed }) => [styles.singleBtn, { backgroundColor: c.primary, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+        >
+          <Icon name="check" size={18} color={c.primaryForeground} />
+          <Text style={[styles.singleBtnText, { color: c.primaryForeground }]}>
+            {isLast ? t.saveFinish : t.saveContinue}
+          </Text>
+        </Pressable>
+      );
+    }
+
+    return (
+      <View style={styles.srsColumn}>
+        <View style={styles.srsRow}>
+          {isNewFlow ? (
+            <Pressable
+              onPress={handleSkip}
+              style={({ pressed }) => [styles.srsBtn, styles.srsBtnSkip, { borderColor: c.border, backgroundColor: c.muted, opacity: pressed ? 0.8 : 1 }]}
+            >
+              <Text style={[styles.srsBtnLabel, { color: c.mutedForeground }]}>{t.skip}</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={handleForget}
+              style={({ pressed }) => [styles.srsBtn, { borderColor: "#dc262644", backgroundColor: "#dc262614", opacity: pressed ? 0.8 : 1 }]}
+            >
+              <Icon name="x" size={16} color="#dc2626" />
+              <Text style={[styles.srsBtnLabel, { color: "#dc2626" }]}>{t.forgot}</Text>
+            </Pressable>
+          )}
+
+          <Pressable
+            onPress={handleRemember}
+            style={({ pressed }) => [styles.srsBtn, styles.srsBtnMain, { borderColor: c.primary + "66", backgroundColor: c.primary + "18", opacity: pressed ? 0.8 : 1 }]}
+          >
+            <Icon name="check" size={16} color={c.primary} />
+            <Text style={[styles.srsBtnLabel, { color: c.primary }]}>{t.remembered}</Text>
+            <Text style={[styles.srsBtnSub, { color: c.primary + "aa" }]}>{nextRememberLabel}</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={handleManualMode}
+            style={({ pressed }) => [styles.srsBtn, { borderColor: c.border, backgroundColor: c.muted, opacity: pressed ? 0.8 : 1 }]}
+          >
+            <Icon name="clock" size={16} color={c.mutedForeground} />
+            <Text style={[styles.srsBtnLabel, { color: c.mutedForeground }]}>{t.manual}</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.viewedRow}>
+          <Pressable
+            onPress={() => {
+              Keyboard.dismiss();
+              setEditingCardId(null);
+              setIndex(i => Math.max(0, i - 1));
+            }}
+            disabled={index === 0}
+            hitSlop={10}
+            style={({ pressed }) => [
+              styles.viewedBackBtn,
+              { opacity: index === 0 ? 0.25 : pressed ? 0.5 : 1 },
+            ]}
+          >
+            <Icon name="chevron-left" size={18} color={c.mutedForeground} />
+          </Pressable>
+          <Pressable onPress={handleViewed} style={({ pressed }) => [styles.viewedBtn, { opacity: pressed ? 0.5 : 1 }]}>
+            <Icon name="skip-forward" size={13} color={c.mutedForeground} />
+            <Text style={[styles.viewedBtnText, { color: c.mutedForeground }]}>
+              {isLast ? t.viewedFinish : t.viewedNext}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <View style={[styles.root, { backgroundColor: c.background }]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + webPad + 4, backgroundColor: c.background, borderBottomColor: c.border }]}>
+        <Pressable
+          testID="session-back"
+          onPress={() => editing ? finishEditing() : router.replace("/")}
+          hitSlop={10}
+          style={[styles.headerBtn, { backgroundColor: c.muted }]}
+        >
+          <Icon name="chevron-left" size={20} color={c.foreground} />
+        </Pressable>
+        <View style={styles.headerCenter}>
+          <Text style={[styles.headerTitle, { color: c.foreground }]} numberOfLines={1}>{label}</Text>
+          <Text style={[styles.headerSub, { color: c.mutedForeground }]}>{index + 1} / {idList.length}</Text>
+        </View>
+        <Pressable onPress={handleDelete} hitSlop={10} style={[styles.headerBtn, { backgroundColor: c.muted }]}>
+          <Icon name="trash-2" size={18} color={c.destructive} />
+        </Pressable>
+      </View>
+
+      <KeyboardAvoidingView behavior="padding" style={styles.body} keyboardVerticalOffset={0}>
+        <View style={styles.cardWrap}>
+          <FlipCard
+            key={card.id}
+            endEditingSignal={endEditingSignal}
+            onEditingChange={handleEditingChange}
+            front={card.front}
+            back={card.back}
+            tags={card.tags}
+            reviewAt={card.reviewAt}
+            createdAt={card.createdAt}
+            flipped={flipped}
+            onFlip={setFlipped}
+            isNew={isNewFlow}
+            showSchedule={manualMode}
+            onChangeFront={(v) => updateCard(card.id, { front: v })}
+            onChangeBack={(v) => updateCard(card.id, { back: v })}
+            onChangeTags={(v) => updateCard(card.id, { tags: v })}
+            onChangeScenario={(v) => updateCard(card.id, { scenario: v || undefined })}
+            scenario={card.scenario}
+            onChangeReviewAt={(ms) => updateCard(card.id, { reviewAt: ms })}
+          />
+        </View>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 16), backgroundColor: c.background, borderTopColor: c.border }]}>
+          {renderFooter()}
+        </View>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+function StatRow({ label, value, color, c }: { label: string; value: number; color: string; c: ReturnType<typeof useColors> }) {
+  return (
+    <View style={statRowStyles.row}>
+      <Text style={[statRowStyles.label, { color: c.foreground }]}>{label}</Text>
+      <Text style={[statRowStyles.value, { color }]}>{value}</Text>
+    </View>
+  );
+}
+const statRowStyles = StyleSheet.create({
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 5 },
+  label: { fontFamily: "Inter_500Medium", fontSize: 14 },
+  value: { fontFamily: "Inter_700Bold", fontSize: 16, letterSpacing: -0.5 },
+});
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingBottom: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  headerBtn: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  headerCenter: { flex: 1, alignItems: "center" },
+  headerTitle: { fontFamily: "Inter_600SemiBold", fontSize: 15, letterSpacing: -0.2 },
+  headerSub: { fontFamily: "Inter_500Medium", fontSize: 11, marginTop: 2, letterSpacing: 0.4 },
+  body: { flex: 1 },
+  cardWrap: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  srsColumn: { gap: 4 },
+  srsRow: { flexDirection: "row", gap: 8 },
+  viewedRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  viewedBackBtn: { padding: 6, borderRadius: 8 },
+  viewedBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 6, flex: 1 },
+  viewedBtnText: { fontFamily: "Inter_400Regular", fontSize: 12 },
+  srsBtn: { flex: 1, paddingVertical: 12, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 4 },
+  srsBtnSkip: {},
+  srsBtnMain: { flex: 1.4 },
+  srsBtnLabel: { fontFamily: "Inter_600SemiBold", fontSize: 13, letterSpacing: -0.1 },
+  srsBtnSub: { fontFamily: "Inter_400Regular", fontSize: 11 },
+  singleBtn: { height: 52, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  singleBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: -0.2 },
+  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
+  emptyTitle: { fontFamily: "Inter_600SemiBold", fontSize: 18 },
+  btn: { height: 48, paddingHorizontal: 24, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  btnText: { fontFamily: "Inter_600SemiBold", fontSize: 15 },
+  doneWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
+  doneIcon: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  doneTitle: { fontFamily: "Inter_700Bold", fontSize: 24, letterSpacing: -0.5 },
+  doneSub: { fontFamily: "Inter_400Regular", fontSize: 14, textAlign: "center" },
+  statsCard: { width: "100%", borderRadius: 20, borderWidth: 1, padding: 20, marginTop: 8, gap: 2 },
+  statsHeading: { fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1, marginBottom: 8, textAlign: "center" },
+  doneBtn: { marginTop: 8, height: 48, paddingHorizontal: 24, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  doneBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 15 },
+});

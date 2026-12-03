@@ -1,0 +1,324 @@
+import { Icon } from "@/components/Icon";
+import { DeckButton } from "@/components/DeckButton";
+import { SearchBar } from "@/components/SearchBar";
+import { StatsBar } from "@/components/StatsBar";
+import { StatsModal } from "@/components/StatsModal";
+import { useCards } from "@/contexts/CardsContext";
+import { useColors } from "@/hooks/useColors";
+import { useTranslations } from "@/hooks/useTranslations";
+import { dateSearchTokens, startOfDay, startOfTomorrow } from "@/utils/dateUtils";
+import { isAudioCard } from "@/utils/audioCardUtils";
+import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
+import React, { useMemo, useState } from "react";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+  useColorScheme,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+export default function Home() {
+  const c = useColors();
+  const t = useTranslations();
+  const scheme = useColorScheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { cards, addCard, ready } = useCards();
+  const [query, setQuery] = useState("");
+  const [statsOpen, setStatsOpen] = useState(false);
+
+  const now = Date.now();
+  const sToday = startOfDay(now);
+  const sTomorrow = startOfTomorrow(now);
+
+  const todayIds = useMemo(
+    () =>
+      cards
+        .filter((c) => c.reviewAt >= sToday && c.reviewAt < sTomorrow)
+        .sort((a, b) => a.reviewAt - b.reviewAt)
+        .map((c) => c.id),
+    [cards, sToday, sTomorrow],
+  );
+  const overdueIds = useMemo(
+    () =>
+      cards
+        .filter((c) => c.reviewAt < sToday)
+        .sort((a, b) => a.reviewAt - b.reviewAt)
+        .map((c) => c.id),
+    [cards, sToday],
+  );
+
+  const audioTodayIds = useMemo(
+    () =>
+      cards
+        .filter((c) => isAudioCard(c) && c.reviewAt >= sToday && c.reviewAt < sTomorrow)
+        .sort((a, b) => a.reviewAt - b.reviewAt)
+        .map((c) => c.id),
+    [cards, sToday, sTomorrow],
+  );
+  const audioAllIds = useMemo(
+    () =>
+      cards
+        .filter((c) => isAudioCard(c))
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map((c) => c.id),
+    [cards],
+  );
+
+  const searchIds = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return cards
+      .filter((card) => {
+        const blob = [
+          card.front,
+          card.back,
+          card.tags.join(" "),
+          card.scenario ?? "",
+          dateSearchTokens(card.createdAt),
+          dateSearchTokens(card.reviewAt),
+        ]
+          .join(" ")
+          .toLowerCase();
+        return blob.includes(q);
+      })
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((c) => c.id);
+  }, [cards, query]);
+
+  const open = (ids: string[], label: string) => {
+    if (!ids.length) return;
+    router.push({ pathname: "/session", params: { ids: ids.join(","), label } });
+  };
+
+  const openAudio = (ids: string[], label: string) => {
+    if (!ids.length) return;
+    router.push({ pathname: "/audio-session", params: { ids: ids.join(","), label } });
+  };
+
+  const handleAdd = () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+    const card = addCard();
+    router.push({
+      pathname: "/session",
+      params: { ids: card.id, label: t.sessionDefault, isNew: "1" },
+    });
+  };
+
+  const webPad = Platform.OS === "web" ? 67 : 0;
+
+  return (
+    <View style={[styles.root, { backgroundColor: c.background }]}>
+      <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
+      {!ready ? (
+        <View style={[styles.loading, { backgroundColor: c.background }]}>
+          <Text style={[styles.loadingText, { color: c.mutedForeground }]}>
+            {t.loadingCards}
+          </Text>
+        </View>
+      ) : null}
+
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: Math.max(insets.top, 12) + webPad + 4,
+            paddingBottom: insets.bottom + 100,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.header}>
+          <View>
+            <Text style={[styles.title, { color: c.foreground }]}>{t.appTitle}</Text>
+            <Text style={[styles.subtitle, { color: c.mutedForeground }]}>{t.appSubtitle}</Text>
+          </View>
+          <View style={styles.headerBtns}>
+            <Pressable
+              onPress={() => setStatsOpen(true)}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.headerBtn,
+                { backgroundColor: c.muted, borderColor: c.border, opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <Icon name="bar-chart-2" size={20} color={c.foreground} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push("/settings")}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.headerBtn,
+                { backgroundColor: c.muted, borderColor: c.border, opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <Icon name="settings" size={20} color={c.foreground} />
+            </Pressable>
+          </View>
+        </View>
+
+        <StatsBar total={cards.length} today={todayIds.length} overdue={overdueIds.length} />
+
+        <SearchBar value={query} onChange={setQuery} />
+
+        <View style={styles.decks}>
+          <Text style={[styles.sectionTitle, { color: c.mutedForeground }]}>{t.sectionToday}</Text>
+
+          <DeckButton
+            title={t.deckToday}
+            subtitle={todayIds.length ? t.deckTodaySubActive : t.deckTodaySubEmpty}
+            count={todayIds.length}
+            icon="sun"
+            accent={c.today}
+            disabled={todayIds.length === 0}
+            onPress={() => open(todayIds, t.deckToday)}
+          />
+
+          <DeckButton
+            title={t.deckOverdue}
+            subtitle={overdueIds.length ? t.deckOverdueSubActive : t.deckOverdueSubEmpty}
+            count={overdueIds.length}
+            icon="alert-circle"
+            accent={c.overdue}
+            disabled={overdueIds.length === 0}
+            onPress={() => open(overdueIds, t.deckOverdue)}
+          />
+
+          <DeckButton
+            title={t.deckSearch}
+            subtitle={
+              query.trim().length === 0
+                ? t.deckSearchSubHint
+                : searchIds.length
+                  ? `«${query.trim()}»`
+                  : t.deckSearchSubEmpty(query.trim())
+            }
+            count={searchIds.length}
+            icon="search"
+            accent={c.search}
+            disabled={searchIds.length === 0}
+            onPress={() => {
+              if (!searchIds.length) return;
+              router.push({
+                pathname: "/session",
+                params: { ids: searchIds.join(","), label: `${t.deckSearch}: «${query.trim()}»`, isBrowse: "1" },
+              });
+            }}
+          />
+        </View>
+
+        {ready && cards.length === 0 ? (
+          <View style={[styles.empty, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Icon name="inbox" size={28} color={c.mutedForeground} />
+            <Text style={[styles.emptyTitle, { color: c.foreground }]}>{t.emptyTitle}</Text>
+            <Text style={[styles.emptyText, { color: c.mutedForeground }]}>{t.emptyText}</Text>
+          </View>
+        ) : null}
+
+        {/* Audio */}
+        <View style={styles.decks}>
+          <Text style={[styles.sectionTitle, { color: c.mutedForeground }]}>{t.sectionAudio}</Text>
+          <DeckButton
+            title={t.deckAudioToday}
+            subtitle={audioTodayIds.length ? t.deckAudioTodaySubActive : t.deckAudioTodaySubEmpty}
+            count={audioTodayIds.length}
+            icon="volume-2"
+            accent={c.audio}
+            disabled={audioTodayIds.length === 0}
+            onPress={() => openAudio(audioTodayIds, t.deckAudioToday)}
+          />
+          <DeckButton
+            title={t.deckAudioAll}
+            subtitle={audioAllIds.length ? t.deckAudioAllSubActive : t.deckAudioAllSubEmpty}
+            count={audioAllIds.length}
+            icon="volume-2"
+            accent={c.audio}
+            disabled={audioAllIds.length === 0}
+            onPress={() => openAudio(audioAllIds, t.deckAudioAll)}
+          />
+        </View>
+      </ScrollView>
+
+      <Pressable
+        onPress={handleAdd}
+        style={({ pressed }) => [
+          styles.fab,
+          {
+            backgroundColor: c.primary,
+            bottom: insets.bottom + 20,
+            opacity: pressed ? 0.85 : 1,
+            transform: [{ scale: pressed ? 0.95 : 1 }],
+            shadowColor: c.primary,
+          },
+        ]}
+      >
+        <Icon name="plus" size={26} color={c.primaryForeground} />
+      </Pressable>
+
+      <StatsModal visible={statsOpen} onClose={() => setStatsOpen(false)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  scroll: { paddingHorizontal: 18, gap: 18 },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    paddingHorizontal: 4,
+  },
+  title: { fontFamily: "Inter_700Bold", fontSize: 30, letterSpacing: -0.8 },
+  subtitle: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 2, letterSpacing: 0.2 },
+  headerBtns: { flexDirection: "row", gap: 8 },
+  headerBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  decks: { gap: 10 },
+  sectionTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    paddingHorizontal: 4,
+    marginBottom: 2,
+  },
+  empty: { padding: 28, borderRadius: 20, borderWidth: 1, alignItems: "center", gap: 8 },
+  emptyTitle: { fontFamily: "Inter_600SemiBold", fontSize: 16 },
+  emptyText: { fontFamily: "Inter_400Regular", fontSize: 13, textAlign: "center" },
+  loading: {
+    position: "absolute",
+    inset: 0,
+    zIndex: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loadingText: { fontFamily: "Inter_500Medium", fontSize: 16 },
+  fab: {
+    position: "absolute",
+    right: 22,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+});

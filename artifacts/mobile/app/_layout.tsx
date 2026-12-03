@@ -1,0 +1,239 @@
+// Browser API polyfills for @clerk/clerk-js/headless — must be first import
+import "@/polyfills/clerk";
+
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts,
+} from "@expo-google-fonts/inter";
+import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Stack, useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import * as SecureStore from "expo-secure-store";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Platform, ScrollView, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+// Module-level sign-out trigger — avoids calling clerk.signOut() which hangs in Hermes.
+// Clears the SecureStore JWT and remounts ClerkProvider (fresh init, no token → sign-in).
+const CLERK_JWT_KEY = "__clerk_client_jwt";
+let _triggerSignOut: (() => void) | null = null;
+export async function manualSignOut() {
+  try {
+    await SecureStore.deleteItemAsync(CLERK_JWT_KEY);
+  } catch (_) { /* ignore */ }
+  _triggerSignOut?.();
+}
+
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { CardsProvider, setAuthTokenGetter } from "@/contexts/CardsContext";
+import { SettingsProvider } from "@/contexts/SettingsContext";
+import { reportStartup } from "@/utils/startup";
+
+if (Platform.OS === "web" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(r => r.unregister());
+  });
+}
+
+SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient();
+
+const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
+const proxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
+
+function AuthNavigationGuard() {
+  const { isSignedIn, isLoaded } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const inAuthGroup = (segments[0] as string) === "(auth)";
+    if (!isSignedIn && !inAuthGroup) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      router.replace("/(auth)/sign-in" as any);
+    } else if (isSignedIn && inAuthGroup) {
+      router.replace("/");
+    }
+  }, [isSignedIn, isLoaded, segments]);
+
+  return null;
+}
+
+function AccountCardsProvider({ children }: { children: React.ReactNode }) {
+  const { isLoaded, userId, getToken } = useAuth();
+  const { user, isLoaded: userLoaded } = useUser();
+  // Install the token source before card synchronization mounts.
+  setAuthTokenGetter(() => getToken());
+  if (!isLoaded || (userId && !userLoaded)) return <ActivityIndicator />;
+  return (
+    <CardsProvider key={userId ?? "signed-out"} userId={userId ?? undefined}
+      accountLabel={user?.primaryEmailAddress?.emailAddress ?? "текущего пользователя"}>
+      {children}
+    </CardsProvider>
+  );
+}
+
+// Module-level: persists across ClerkProvider remounts (e.g. after sign-out).
+// Once Clerk has loaded successfully once, we never show the 10s error screen again.
+let _clerkEverLoaded = false;
+
+function RootLayoutNav() {
+  const { isLoaded } = useAuth();
+  const [waited, setWaited] = useState(false);
+  const [, forceRender] = useState(0);
+
+  // Track if Clerk has ever successfully loaded — module-level so it survives remounts
+  useEffect(() => {
+    if (isLoaded && !_clerkEverLoaded) {
+      reportStartup("auth-ready");
+      _clerkEverLoaded = true;
+      forceRender(n => n + 1); // re-render so the spinner replaces any error state
+    }
+  }, [isLoaded]);
+
+  // Only start the error timer on the very first load ever
+  useEffect(() => {
+    if (isLoaded || _clerkEverLoaded) return;
+    const t = setTimeout(() => {
+      reportStartup("auth-timeout");
+      setWaited(true);
+    }, 10000);
+    return () => clearTimeout(t);
+  }, [isLoaded]);
+
+  if (!isLoaded) {
+    // If Clerk was loaded before (e.g. after sign-out), just show a spinner — no error screen
+    if (_clerkEverLoaded) {
+      return (
+        <View style={{ flex: 1, backgroundColor: "#0f1419", alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator color="#5eead4" size="large" />
+        </View>
+      );
+    }
+    if (waited) {
+      return (
+        <ScrollView style={{ flex: 1, backgroundColor: "#0f1419" }} contentContainerStyle={{ padding: 20, paddingTop: 60 }}>
+          <Text style={{ color: "#ff4444", fontSize: 18, fontWeight: "bold", marginBottom: 12 }}>
+            Clerk не загрузился за 10 сек
+          </Text>
+          <Text style={{ color: "#aaa", fontSize: 13, marginBottom: 8 }}>
+            publishableKey: {publishableKey ? publishableKey.slice(0, 30) + "..." : "MISSING!"}
+          </Text>
+          <Text style={{ color: "#aaa", fontSize: 13, marginBottom: 8 }}>
+            proxyUrl: {proxyUrl ?? "none"}
+          </Text>
+          <Text style={{ color: "#aaa", fontSize: 13, marginBottom: 8 }}>
+            platform: {Platform.OS}
+          </Text>
+          <Text style={{ color: "#777", fontSize: 11 }}>
+            Проверь: Native applications включены в Clerk Dashboard?
+            {"\n"}https://dashboard.clerk.com → Configure → Native applications
+          </Text>
+        </ScrollView>
+      );
+    }
+    return (
+      <View style={{ flex: 1, backgroundColor: "#0f1419", alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator color="#5eead4" size="large" />
+        <Text style={{ color: "#5eead4", marginTop: 12, fontSize: 13 }}>Clerk loading...</Text>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <AuthNavigationGuard />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="session" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="audio-session" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="settings" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  const [ready, setReady] = useState(false);
+  const [clerkKey, setClerkKey] = useState(0);
+
+  useEffect(() => {
+    reportStartup("layout-mounted");
+  }, []);
+
+  // Wire the module-level sign-out trigger to increment clerkKey,
+  // which forces ClerkProvider to unmount+remount (fresh init, no token → sign-in).
+  useEffect(() => {
+    _triggerSignOut = () => setClerkKey((k) => k + 1);
+    return () => { _triggerSignOut = null; };
+  }, []);
+
+  useEffect(() => {
+    const hideSplash = () => {
+      void SplashScreen.hideAsync().then(
+        () => reportStartup("splash-hidden"),
+        (error) => {
+          reportStartup("splash-error");
+          console.error("Не удалось скрыть заставку:", error);
+        },
+      );
+    };
+    if (fontsLoaded || fontError) {
+      reportStartup("fonts-ready");
+      setReady(true);
+      hideSplash();
+      return;
+    }
+    const timer = setTimeout(() => {
+      reportStartup("font-timeout");
+      setReady(true);
+      hideSplash();
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [fontsLoaded, fontError]);
+
+  if (!ready) return null;
+
+  return (
+    <ErrorBoundary>
+      <ClerkProvider
+        key={clerkKey}
+        publishableKey={publishableKey}
+        tokenCache={tokenCache}
+        proxyUrl={proxyUrl}
+      >
+        <SafeAreaProvider>
+          <ErrorBoundary>
+            <QueryClientProvider client={queryClient}>
+              <SettingsProvider>
+                <AccountCardsProvider>
+                  <GestureHandlerRootView>
+                    <KeyboardProvider>
+                      <RootLayoutNav />
+                    </KeyboardProvider>
+                  </GestureHandlerRootView>
+                </AccountCardsProvider>
+              </SettingsProvider>
+            </QueryClientProvider>
+          </ErrorBoundary>
+        </SafeAreaProvider>
+      </ClerkProvider>
+    </ErrorBoundary>
+  );
+}

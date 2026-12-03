@@ -1,0 +1,76 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useColorScheme } from "react-native";
+
+export type ThemeOverride = "system" | "light" | "dark";
+export type AppLanguage = "ru" | "en" | "es";
+
+type SettingsValue = {
+  themeOverride: ThemeOverride;
+  setThemeOverride: (t: ThemeOverride) => void;
+  language: AppLanguage;
+  setLanguage: (l: AppLanguage) => void;
+  resolvedTheme: "light" | "dark";
+};
+
+const SettingsContext = createContext<SettingsValue>({
+  themeOverride: "system",
+  setThemeOverride: () => {},
+  language: "ru",
+  setLanguage: () => {},
+  resolvedTheme: "light",
+});
+
+const STORAGE_KEY = "@app_settings_v1";
+
+export function SettingsProvider({ children }: { children: React.ReactNode }) {
+  const systemScheme = useColorScheme();
+  const [themeOverride, setThemeOverrideState] = useState<ThemeOverride>("system");
+  const [language, setLanguageState] = useState<AppLanguage>("ru");
+
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+      if (!raw) return;
+      try {
+        const saved = JSON.parse(raw);
+        if (saved.themeOverride) setThemeOverrideState(saved.themeOverride);
+        if (saved.language) setLanguageState(saved.language);
+      } catch {}
+    });
+  }, []);
+
+  const persist = async (patch: Partial<{ themeOverride: ThemeOverride; language: AppLanguage }>) => {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);
+    const current = raw ? JSON.parse(raw) : {};
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+  };
+
+  const setThemeOverride = (t: ThemeOverride) => {
+    setThemeOverrideState(t);
+    persist({ themeOverride: t });
+  };
+
+  const setLanguage = (l: AppLanguage) => {
+    setLanguageState(l);
+    persist({ language: l });
+  };
+
+  const resolvedTheme: "light" | "dark" =
+    themeOverride === "system"
+      ? systemScheme === "dark"
+        ? "dark"
+        : "light"
+      : themeOverride;
+
+  return (
+    <SettingsContext.Provider
+      value={{ themeOverride, setThemeOverride, language, setLanguage, resolvedTheme }}
+    >
+      {children}
+    </SettingsContext.Provider>
+  );
+}
+
+export function useSettings() {
+  return useContext(SettingsContext);
+}
