@@ -1,6 +1,5 @@
 import { useAuth, useClerk, useSSO } from "@clerk/expo";
 import { makeOAuthRedirectUri } from "@/utils/oauthRedirect";
-import { getApiBase } from "@/utils/api";
 import { reportStartup } from "@/utils/startup";
 import { Link, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -18,21 +17,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// ВРЕМЕННАЯ диагностика входа: приложение сообщает на сервер, на каком шаге спотыкается. Убрать после починки.
-function reportMobile(phase: string, note?: unknown) {
-  try {
-    let noteText = "";
-    if (note !== undefined) {
-      try { noteText = typeof note === "string" ? note : JSON.stringify(note); } catch { noteText = String(note); }
-    }
-    void fetch(getApiBase() + "/mobile-debug", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phase, note: noteText, device: "android-app" }),
-    }).catch(() => { /* диагностике нельзя ломать вход */ });
-  } catch { /* пусто */ }
-}
-
 // Required for Android: completes any pending OAuth session on mount
 WebBrowser.maybeCompleteAuthSession();
 
@@ -40,7 +24,6 @@ WebBrowser.maybeCompleteAuthSession();
 function useWarmUpBrowser() {
   useEffect(() => {
     if (Platform.OS !== "android") return;
-    reportMobile("screen-mounted", "platform=" + Platform.OS);
     void WebBrowser.warmUpAsync();
     return () => { void WebBrowser.coolDownAsync(); };
   }, []);
@@ -68,36 +51,28 @@ export default function SignInScreen() {
   const handleGoogleSignIn = useCallback(async () => {
     setError(null);
     setGoogleLoading(true);
-    const redirect = makeOAuthRedirectUri();
-    reportMobile("oauth-start", "redirect=" + redirect);
     try {
-      const { createdSessionId, setActive, authSessionResult, signIn, signUp } = await startSSOFlow({
+      reportStartup("oauth-start");
+      const { createdSessionId, setActive } = await startSSOFlow({
         strategy: "oauth_google",
-        redirectUrl: redirect,
+        redirectUrl: makeOAuthRedirectUri(),
       });
-      reportMobile("oauth-flow-done", {
-        hasSession: !!createdSessionId,
-        browserResult: authSessionResult ? JSON.stringify(authSessionResult).slice(0, 400) : "none",
-        signInStatus: signIn?.status ?? "none",
-        signUpStatus: signUp?.status ?? "none",
-      });
+      reportStartup("oauth-callback");
       if (createdSessionId && setActive) {
         // Pass a no-op navigate to prevent location.href error in React Native.
         // AuthNavigationGuard handles the actual redirect when isSignedIn changes.
         await setActive({ session: createdSessionId, navigate: async () => {} });
-        reportMobile("oauth-session-ready", "session set active");
+        reportStartup("oauth-session-ready");
         router.replace("/");
       } else {
-        const browserType = authSessionResult && authSessionResult.type ? String(authSessionResult.type) : "none";
-        reportMobile("oauth-incomplete", "browserResult=" + browserType);
-        setError("Вход через Google не завершён (браузер: " + browserType + "). Попробуйте ещё раз.");
+        reportStartup("oauth-incomplete");
+        setError("Вход через Google не завершён. Если вы закрыли браузер, попробуйте снова.");
       }
     } catch (err: unknown) {
-      reportMobile("oauth-error", err);
+      reportStartup("oauth-error");
       console.log("[Google SignIn] error:", JSON.stringify(err, null, 2));
-      const clerkErr = err as { errors?: { message?: string; code?: string }[] };
-      const detail = clerkErr.errors?.[0]?.code ? " [" + clerkErr.errors[0].code + "]" : "";
-      setError((clerkErr.errors?.[0]?.message ?? "Не удалось войти через Google.") + detail);
+      const clerkErr = err as { errors?: { message?: string }[] };
+      setError(clerkErr.errors?.[0]?.message ?? "Не удалось войти через Google.");
     } finally {
       setGoogleLoading(false);
     }
@@ -143,7 +118,6 @@ export default function SignInScreen() {
           return;
         }
       }
-      reportMobile("email-error", err);
       setError(clerkErr.errors?.[0]?.message ?? "Ошибка входа. Проверьте email и пароль.");
     } finally {
       setLoading(false);
