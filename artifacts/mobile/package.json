@@ -62,7 +62,8 @@
     "react-native-worklets": "0.10.1",
     "typescript": "~6.0.3",
     "zod": "catalog:",
-    "zod-validation-error": "^3.4.0"
+    "zod-validation-error": "^3.4.0",
+    "babel-preset-expo": "~57.0.0"
   },
   "dependencies": {
     "expo-asset": "~57.0.19",
