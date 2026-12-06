@@ -54,7 +54,7 @@ jobs:
             echo "Сборка APK упала. Фрагмент лога:"
             echo ""
             echo '~~~'
-            (grep -B 3 -A 80 -m 1 "What went wrong" gradle.log || tail -c 8000 gradle.log) | head -c 7000
+            (grep -B 120 -m 1 "^FAILURE" gradle.log || tail -c 8000 gradle.log) | head -c 7500
             echo ""
             echo '~~~'
           } > /tmp/body.md
