@@ -9,6 +9,7 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
+      issues: write
     env:
       EXPO_PUBLIC_DOMAIN: linghammer.com
       EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_aW1wcm92ZWQtbGlnZXItODMuY2xlcmsuYWNjb3VudHMuZGV2JA
@@ -39,7 +40,25 @@ jobs:
 
       - name: Build release APK
         working-directory: artifacts/mobile/android
-        run: ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g"
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g" 2>&1 | tee ../gradle.log
+
+      - name: Report build errors
+        if: failure()
+        working-directory: artifacts/mobile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Сборка APK упала. Фрагмент лога:"
+            echo ""
+            echo '~~~'
+            (grep -B 3 -A 80 -m 1 "What went wrong" gradle.log || tail -c 8000 gradle.log) | head -c 7000
+            echo ""
+            echo '~~~'
+          } > /tmp/body.md
+          gh issue create -R "$GITHUB_REPOSITORY" --title "APK build failed" --body-file /tmp/body.md || true
 
       - name: Collect APK
         run: |
