@@ -12,7 +12,7 @@ jobs:
       issues: write
     env:
       EXPO_PUBLIC_DOMAIN: linghammer.com
-      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_aW1wcm92ZWQtbGlnZXItODMuY2xlcmsuYWNjb3VudHMuZGV2JA
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZmFpdGhmdWwtd2FsbGV5ZS05NzAyLmNsZXJrLmFjY291bnRzLmRldiQ
       EXPO_NO_TELEMETRY: "1"
       CI: "true"
     steps:
