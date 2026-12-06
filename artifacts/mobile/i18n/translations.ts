@@ -18,6 +18,13 @@ export type Translations = {
   // editable text
   tapToEnter: string;
   finishEditing: string;
+  // plans & limits
+  planTrialLeft: (n: number) => string;
+  planCardsCount: (n: number, m: number) => string;
+  planCardLimit: (n: number) => string;
+  planExpiredTitle: string;
+  planExpiredText: string;
+  audioLimit: string;
   // index
   appTitle: string;
   appSubtitle: string;
@@ -258,6 +265,13 @@ const ru: Translations = {
     if (days < 365) return `+${Math.round(days / 30)} мес.`;
     return "+1 год";
   },
+
+  planTrialLeft: (n) => `Пробный период: ${n} дн.`,
+  planCardsCount: (n, m) => `Карточки: ${n} из ${m}`,
+  planCardLimit: (n) => `Достигнут лимит бесплатного аккаунта (${n} карточек). Удалите лишние карточки, чтобы добавить новые.`,
+  planExpiredTitle: "Пробный период закончился",
+  planExpiredText: "Доступ к приложению закрыт. Ваши карточки сохранены ещё 2 месяца и будут доступны после оплаты.",
+  audioLimit: "Лимит прослушиваний на сегодня исчерпан. Повторите завтра.",
 };
 
 const en: Translations = {
@@ -395,6 +409,13 @@ const en: Translations = {
     if (days < 365) return `+${Math.round(days / 30)}mo`;
     return "+1yr";
   },
+
+  planTrialLeft: (n) => `Trial: ${n} days left`,
+  planCardsCount: (n, m) => `Cards: ${n} of ${m}`,
+  planCardLimit: (n) => `Free plan limit reached (${n} cards). Delete some cards to add new ones.`,
+  planExpiredTitle: "Trial period has ended",
+  planExpiredText: "Access is locked. Your cards are kept for 2 more months and will be available after payment.",
+  audioLimit: "You have reached today's listening limit. Try again tomorrow.",
 };
 
 const es: Translations = {
@@ -533,6 +554,13 @@ const es: Translations = {
     if (days < 365) return `+${Math.round(days / 30)} mes.`;
     return "+1 año";
   },
+
+  planTrialLeft: (n) => `Prueba: quedan ${n} días`,
+  planCardsCount: (n, m) => `Tarjetas: ${n} de ${m}`,
+  planCardLimit: (n) => `Límite del plan gratuito alcanzado (${n} tarjetas). Elimina algunas tarjetas para añadir otras.`,
+  planExpiredTitle: "El período de prueba ha terminado",
+  planExpiredText: "El acceso está bloqueado. Tus tarjetas se guardarán 2 meses más y estarán disponibles tras el pago.",
+  audioLimit: "Has alcanzado el límite de escuchas de hoy. Inténtalo de nuevo mañana.",
 };
 
 export const translations: Record<"ru" | "en" | "es", Translations> = { ru, en, es };

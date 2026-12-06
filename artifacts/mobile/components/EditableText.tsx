@@ -12,6 +12,7 @@ import {
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 
 import { getApiBase } from "@/utils/api";
+import { requestAudioPlay } from "@/contexts/CardsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 
@@ -138,6 +139,7 @@ export function EditableText({
   const resolvedPlaceholder = placeholder ?? t.tapToEnter;
   const [editing, setEditing] = useState(startEditing);
   const [playingUrl, setPlayingUrl] = useState<string | null>(null);
+  const [limitNotice, setLimitNotice] = useState(false);
   const ref = useRef<TextInput>(null);
   const previousEndSignal = useRef(endEditingSignal);
 
@@ -277,7 +279,14 @@ export function EditableText({
                 key={i}
                 onPress={(e) => {
                   e.stopPropagation();
-                  toggleAudio(resolveAudioUrl(part.value), setPlayingUrl);
+                  requestAudioPlay(resolveAudioUrl(part.value)).then((allowed) => {
+                    if (allowed === "denied") {
+                      setLimitNotice(true);
+                      setTimeout(() => setLimitNotice(false), 4000);
+                      return;
+                    }
+                    toggleAudio(resolveAudioUrl(part.value), setPlayingUrl);
+                  });
                 }}
                 style={{
                   color: "#a78bfa",
@@ -307,6 +316,12 @@ export function EditableText({
             </Text>
           );
         })}
+        {limitNotice ? (
+          <Text style={{ color: "#ff4444", fontSize: linkFontSize, fontFamily: "Inter_400Regular" }}>
+            {" "}
+            {t.audioLimit}
+          </Text>
+        ) : null}
       </Text>
     </Pressable>
   );

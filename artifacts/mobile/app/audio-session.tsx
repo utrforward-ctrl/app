@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { useCards } from "@/contexts/CardsContext";
+import { requestAudioPlay, useCards } from "@/contexts/CardsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { extractServerAudioUrls, resolveAudioUrl } from "@/utils/audioCardUtils";
@@ -34,6 +34,7 @@ export default function AudioSession() {
   const [queueLen, setQueueLen] = useState(0);
   const [playIndex, setPlayIndex] = useState(0);
   const [playerStatus, setPlayerStatus] = useState<PlayerStatus>("loading");
+  const [limitNotice, setLimitNotice] = useState(false);
 
   const soundRef = useRef<AudioPlayer | null>(null);
   const generationRef = useRef(0);
@@ -76,6 +77,16 @@ export default function AudioSession() {
       setPlayerStatus("playing");
       playerStatusRef.current = "playing";
       const item = q[idx];
+      const allowed = await requestAudioPlay(item.url);
+      if (!mountedRef.current || generation !== generationRef.current) return;
+      if (allowed === "denied") {
+        setLimitNotice(true);
+        timerRef.current = setTimeout(() => {
+          setLimitNotice(false);
+          playItemRef.current(idx + 1);
+        }, 2000);
+        return;
+      }
       try {
         await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
         if (!mountedRef.current || generation !== generationRef.current) return;
@@ -224,6 +235,12 @@ export default function AudioSession() {
             </View>
           )}
         </View>
+
+        {limitNotice ? (
+          <Text style={{ fontFamily: "Inter_500Medium", fontSize: 12, color: "#ff4444", textAlign: "center" }}>
+            {t.audioLimit}
+          </Text>
+        ) : null}
 
         <View style={styles.controlsRow}>
           <Pressable

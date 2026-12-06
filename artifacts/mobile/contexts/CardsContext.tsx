@@ -39,6 +39,9 @@ type CardsContextType = {
   deleteCard: (id: string) => void;
   getById: (id: string) => Card | undefined;
   recordReviewDay: () => void;
+  plan: PlanInfo | null;
+  trialExpired: boolean;
+  cardLimitBlocked: boolean;
 };
 
 const LOCAL_KEY = "@cards_v1";
@@ -78,6 +81,16 @@ function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 }
 
+
+export type PlanInfo = {
+  plan: string;
+  expired: boolean;
+  trialDaysLeft: number | null;
+  cardLimit: number | null;
+  audioLimit: number | null;
+};
+
+class CardLimitError extends Error {}
 
 type RemoteData = CardSnapshot<Card>;
 type ReviewEvent = {
@@ -154,7 +167,7 @@ function logReviewEvent(event: ReviewEvent, userId: string): void {
   });
 }
 
-async function fetchCards(userId: string): Promise<RemoteData> {
+async function fetchCards(userId: string): Promise<{ data: RemoteData | null; plan: PlanInfo | null; blocked: boolean }> {
   const headers = await authHeaders(userId);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
@@ -164,15 +177,53 @@ async function fetchCards(userId: string): Promise<RemoteData> {
       headers,
       signal: controller.signal,
     });
+    if (res.status === 403) {
+      let code: string | null = null;
+      try { code = ((await res.json()) as { code?: string })?.code ?? null; } catch { code = null; }
+      if (code === "TRIAL_EXPIRED") return { data: null, plan: null, blocked: true };
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     return {
-      cards: Array.isArray(data.cards) ? data.cards : [],
-      reviewedDays: Array.isArray(data.reviewedDays) ? data.reviewedDays : [],
-      deletedIds: Array.isArray(data.deletedIds) ? data.deletedIds : [],
+      data: {
+        cards: Array.isArray(data.cards) ? data.cards : [],
+        reviewedDays: Array.isArray(data.reviewedDays) ? data.reviewedDays : [],
+        deletedIds: Array.isArray(data.deletedIds) ? data.deletedIds : [],
+      },
+      plan: (data.plan as PlanInfo) || null,
+      blocked: false,
     };
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+export async function requestAudioPlay(url: string): Promise<"ok" | "denied" | "unknown"> {
+  try {
+    const clean = url.split("?")[0];
+    const match = clean.match(/\/api\/audio\/([A-Za-z0-9._-]+)$/);
+    if (!match) return "unknown";
+    const token = _authTokenGetter ? await _authTokenGetter() : null;
+    if (!token) return "unknown";
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(`${getApiBase()}/audio-play`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ filename: match[1] }),
+        signal: controller.signal,
+      });
+      if (res.ok) return "ok";
+      let code: string | null = null;
+      try { code = ((await res.json()) as { code?: string })?.code ?? null; } catch { code = null; }
+      if (code === "AUDIO_LIMIT" || code === "TRIAL_EXPIRED") return "denied";
+      return "unknown";
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  } catch {
+    return "unknown";
   }
 }
 
@@ -187,6 +238,11 @@ async function pushCards(cards: Card[], reviewedDays: string[], deletedIds: stri
       body: JSON.stringify({ cards, reviewedDays, deletedIds }),
       signal: controller.signal,
     });
+    if (res.status === 403) {
+      let code: string | null = null;
+      try { code = ((await res.json()) as { code?: string })?.code ?? null; } catch { code = null; }
+      if (code === "CARD_LIMIT") throw new CardLimitError("Card limit reached");
+    }
     if (!res.ok) throw new Error(`Card sync HTTP ${res.status}`);
   } finally {
     clearTimeout(timeoutId);
@@ -196,6 +252,9 @@ async function pushCards(cards: Card[], reviewedDays: string[], deletedIds: stri
 export function CardsProvider({ children, userId = "", accountLabel = "текущего пользователя" }: { children: React.ReactNode; userId?: string; accountLabel?: string }) {
   const [cards, setCards] = useState<Card[]>([]);
   const [ready, setReady] = useState(false);
+  const [plan, setPlan] = useState<PlanInfo | null>(null);
+  const [trialExpired, setTrialExpired] = useState(false);
+  const [cardLimitBlocked, setCardLimitBlocked] = useState(false);
   const [reviewedDays, setReviewedDays] = useState<Set<string>>(new Set());
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
 
@@ -276,8 +335,15 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
       }
 
       try {
-        const remote = await fetchCards(userId);
+        const remoteFetch = await fetchCards(userId);
         if (!active.current) return;
+        if (remoteFetch.blocked) {
+          setTrialExpired(true);
+          return;
+        }
+        if (remoteFetch.plan) setPlan(remoteFetch.plan);
+        const remote = remoteFetch.data;
+        if (!remote) return;
         const remoteCards = remote.cards.map(c => ({ ...c, rememberCount: c.rememberCount ?? 0 }));
 
         const remoteSnapshot = { ...remote, cards: remoteCards };
@@ -305,8 +371,13 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
           try {
             await pushCards(merged, mergedDays, allDeleted, userId);
             if (revision.current === 0) pendingWrite.current = false;
-          } catch {
-            console.warn("Синхронизация карточек отложена до восстановления соединения");
+          } catch (err) {
+            if (err instanceof CardLimitError) {
+              pendingWrite.current = false;
+              setCardLimitBlocked(true);
+            } else {
+              console.warn("Синхронизация карточек отложена до восстановления соединения");
+            }
           }
         }
       } catch {
@@ -340,7 +411,14 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
           if (!active.current || revision.current !== startedAt) return;
           pendingWrite.current = false;
         }
-        const remote = await fetchCards(userId);
+        const remoteFetch = await fetchCards(userId);
+        if (remoteFetch.blocked) {
+          if (active.current) setTrialExpired(true);
+          return;
+        }
+        if (remoteFetch.plan) setPlan(remoteFetch.plan);
+        const remote = remoteFetch.data;
+        if (!remote) return;
         if (!active.current || revision.current !== startedAt) return;
         const remoteCards = remote.cards.map(c => ({ ...c, rememberCount: c.rememberCount ?? 0 }));
         const remoteSnapshot = { ...remote, cards: remoteCards };
@@ -366,8 +444,13 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
           if (revision.current === startedAt) pendingWrite.current = false;
         }
         if (active.current) await flushReviewEventQueue(userId);
-      } catch {
-        console.warn("Синхронизация карточек отложена до восстановления соединения");
+      } catch (err) {
+        if (err instanceof CardLimitError) {
+          pendingWrite.current = false;
+          setCardLimitBlocked(true);
+        } else {
+          console.warn("Синхронизация карточек отложена до восстановления соединения");
+        }
       } finally {
         syncing.current = false;
       }
@@ -464,6 +547,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
 
   const deleteCard = useCallback(
     (id: string) => {
+      setCardLimitBlocked(false);
       setCards((prev) => {
         const next = prev.filter((c) => c.id !== id);
         const newDeleted = mergeDeletedIds(deletedRef.current, [id]);
@@ -494,8 +578,8 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
   }, [scheduleSync, daysKey]);
 
   const value = useMemo(
-    () => ({ cards, ready, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay }),
-    [cards, ready, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay],
+    () => ({ cards, ready, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay, plan, trialExpired, cardLimitBlocked }),
+    [cards, ready, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay, plan, trialExpired, cardLimitBlocked],
   );
 
   return (

@@ -29,7 +29,7 @@ export default function Home() {
   const scheme = useColorScheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { cards, addCard, ready } = useCards();
+  const { cards, addCard, ready, plan, cardLimitBlocked } = useCards();
   const [query, setQuery] = useState("");
   const [statsOpen, setStatsOpen] = useState(false);
 
@@ -102,7 +102,14 @@ export default function Home() {
     router.push({ pathname: "/audio-session", params: { ids: ids.join(","), label } });
   };
 
+  const [limitNotice, setLimitNotice] = useState(false);
+
   const handleAdd = () => {
+    if (plan?.cardLimit != null && cards.length >= plan.cardLimit) {
+      setLimitNotice(true);
+      setTimeout(() => setLimitNotice(false), 4000);
+      return;
+    }
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
@@ -166,6 +173,22 @@ export default function Home() {
         </View>
 
         <StatsBar total={cards.length} today={todayIds.length} overdue={overdueIds.length} />
+
+        {plan?.plan === "free" && plan.cardLimit != null ? (
+          <View style={styles.planBanner}>
+            <Text style={[styles.planBannerText, { color: c.mutedForeground }]}>
+              {plan.trialDaysLeft != null ? t.planTrialLeft(plan.trialDaysLeft) + "  ·  " : ""}
+              {t.planCardsCount(cards.length, plan.cardLimit)}
+            </Text>
+          </View>
+        ) : null}
+        {(cardLimitBlocked || limitNotice) && plan?.cardLimit != null ? (
+          <View style={[styles.planLimitBox, { borderColor: "#ff4444" }]}>
+            <Text style={[styles.planLimitText, { color: "#ff4444" }]}>
+              {t.planCardLimit(plan.cardLimit)}
+            </Text>
+          </View>
+        ) : null}
 
         <SearchBar value={query} onChange={setQuery} />
 
@@ -320,5 +343,25 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
+  },
+  planBanner: {
+    paddingHorizontal: 4,
+    marginTop: -6,
+  },
+  planBannerText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+  },
+  planLimitBox: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: -6,
+  },
+  planLimitText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+    textAlign: "center",
   },
 });

@@ -32,8 +32,9 @@ export async function manualSignOut() {
 }
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { CardsProvider, setAuthTokenGetter } from "@/contexts/CardsContext";
+import { CardsProvider, setAuthTokenGetter, useCards } from "@/contexts/CardsContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
+import { useTranslations } from "@/hooks/useTranslations";
 import { reportStartup } from "@/utils/startup";
 
 if (Platform.OS === "web" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
@@ -79,6 +80,22 @@ function AccountCardsProvider({ children }: { children: React.ReactNode }) {
       accountLabel={user?.primaryEmailAddress?.emailAddress ?? "текущего пользователя"}>
       {children}
     </CardsProvider>
+  );
+}
+
+function TrialGate({ children }: { children: React.ReactNode }) {
+  const t = useTranslations();
+  const { trialExpired } = useCards();
+  if (!trialExpired) return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: "#0f1419", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <Text style={{ color: "#ff4444", fontSize: 20, fontWeight: "bold", marginBottom: 12, textAlign: "center" }}>
+        {t.planExpiredTitle}
+      </Text>
+      <Text style={{ color: "#aaa", fontSize: 14, textAlign: "center", lineHeight: 21 }}>
+        {t.planExpiredText}
+      </Text>
+    </View>
   );
 }
 
@@ -223,11 +240,13 @@ export default function RootLayout() {
             <QueryClientProvider client={queryClient}>
               <SettingsProvider>
                 <AccountCardsProvider>
-                  <GestureHandlerRootView>
-                    <KeyboardProvider>
-                      <RootLayoutNav />
-                    </KeyboardProvider>
-                  </GestureHandlerRootView>
+                  <TrialGate>
+                    <GestureHandlerRootView>
+                      <KeyboardProvider>
+                        <RootLayoutNav />
+                      </KeyboardProvider>
+                    </GestureHandlerRootView>
+                  </TrialGate>
                 </AccountCardsProvider>
               </SettingsProvider>
             </QueryClientProvider>
