@@ -1,0 +1,66 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      EXPO_PUBLIC_DOMAIN: linghammer.com
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_aW1wcm92ZWQtbGlnZXItODMuY2xlcmsuYWNjb3VudHMuZGV2JA
+      EXPO_NO_TELEMETRY: "1"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Expo prebuild (Android)
+        working-directory: artifacts/mobile
+        run: pnpm exec expo prebuild --platform android --no-install --clean
+
+      - name: Build release APK
+        working-directory: artifacts/mobile/android
+        run: ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g"
+
+      - name: Collect APK
+        run: |
+          cp artifacts/mobile/android/app/build/outputs/apk/release/app-release.apk uchebnoe.apk
+          ls -lh uchebnoe.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uchebnoe-apk
+          path: uchebnoe.apk
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-$(date +%Y%m%d-%H%M)"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" uchebnoe.apk --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" uchebnoe.apk -R "$GITHUB_REPOSITORY" \
+              --title "Учебное пространство (Android)" \
+              --notes "Мобильное приложение. Скачайте файл uchebnoe.apk и откройте его на телефоне."
+          fi
