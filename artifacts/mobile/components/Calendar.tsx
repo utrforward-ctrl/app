@@ -29,6 +29,14 @@ export function Calendar({ selected, onSelect }: Props) {
     () => getMonthGrid(view.year, view.month),
     [view.year, view.month],
   );
+  // Explicit 7-cell rows: a single flexWrap row with percentage cell widths
+  // (100/7%) overflows by a rounding epsilon on Android, so only 6 cells fit
+  // per row and every date drifts one column. Fixed rows keep dates aligned.
+  const rows = useMemo(() => {
+    const out: (Date | null)[][] = [];
+    for (let i = 0; i < grid.length; i += 7) out.push(grid.slice(i, i + 7));
+    return out;
+  }, [grid]);
   const todayMs = startOfDay(Date.now());
 
   const move = (delta: number) => {
@@ -67,55 +75,57 @@ export function Calendar({ selected, onSelect }: Props) {
         ))}
       </View>
 
-      <View style={styles.grid}>
-        {grid.map((d, i) => {
-          if (!d) {
-            return <View key={`e${i}`} style={styles.cell} />;
-          }
-          const ms = d.getTime();
-          const isSelected = isSameDay(ms, selected);
-          const isToday = isSameDay(ms, todayMs);
-          return (
-            <Pressable
-              key={d.toISOString()}
-              onPress={() => {
-                if (Platform.OS !== "web") Haptics.selectionAsync();
-                onSelect(d.getFullYear(), d.getMonth(), d.getDate());
-              }}
-              style={styles.cell}
-            >
-              <View
-                style={[
-                  styles.dayPill,
-                  isSelected && { backgroundColor: c.primary },
-                  !isSelected && isToday && { borderWidth: 1.5, borderColor: c.primary },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.day,
-                    {
-                      color: isSelected
-                        ? c.primaryForeground
-                        : isToday
-                          ? c.primary
-                          : c.foreground,
-                      fontFamily: isSelected || isToday ? "Inter_700Bold" : "Inter_500Medium",
-                    },
-                  ]}
+      <View>
+        {rows.map((row, ri) => (
+          <View key={"row" + ri} style={styles.weekRow}>
+            {row.map((d, ci) => {
+              if (!d) {
+                return <View key={"e" + ri + "-" + ci} style={styles.cell} />;
+              }
+              const ms = d.getTime();
+              const isSelected = isSameDay(ms, selected);
+              const isToday = isSameDay(ms, todayMs);
+              return (
+                <Pressable
+                  key={d.toISOString()}
+                  onPress={() => {
+                    if (Platform.OS !== "web") Haptics.selectionAsync();
+                    onSelect(d.getFullYear(), d.getMonth(), d.getDate());
+                  }}
+                  style={styles.cell}
                 >
-                  {d.getDate()}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
+                  <View
+                    style={[
+                      styles.dayPill,
+                      isSelected && { backgroundColor: c.primary },
+                      !isSelected && isToday && { borderWidth: 1.5, borderColor: c.primary },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.day,
+                        {
+                          color: isSelected
+                            ? c.primaryForeground
+                            : isToday
+                              ? c.primary
+                              : c.foreground,
+                          fontFamily: isSelected || isToday ? "Inter_700Bold" : "Inter_500Medium",
+                        },
+                      ]}
+                    >
+                      {d.getDate()}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
       </View>
     </View>
   );
 }
-
-const CELL = `${100 / 7}%`;
 
 const styles = StyleSheet.create({
   wrap: {
@@ -149,12 +159,8 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.6,
   },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
   cell: {
-    width: CELL as unknown as number,
+    flex: 1,
     aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
