@@ -2,6 +2,7 @@ import { Icon } from "@/components/Icon";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -38,6 +39,64 @@ export function TagInput({ tags, onChange }: Props) {
     onChange(tags.filter((x) => x !== t));
   };
 
+  const field = (autoFocus: boolean) => (
+    <TextInput
+      value={draft}
+      onChangeText={setDraft}
+      onBlur={submit}
+      onSubmitEditing={submit}
+      autoFocus={autoFocus}
+      placeholder={t.tagPlaceholder}
+      placeholderTextColor={c.mutedForeground}
+      style={[
+        styles.tagInput,
+        {
+          color: c.foreground,
+          backgroundColor: c.muted,
+          ...(Platform.OS === "web"
+            ? ({ outlineStyle: "none" } as object)
+            : {}),
+        },
+      ]}
+      returnKeyType="done"
+      maxLength={24}
+    />
+  );
+
+  // On phones the inline input sits at the very bottom of the card: the
+  // keyboard either covers it, or the card scrolls up and the card text
+  // disappears off-screen. Instead, the input floats in a bar right above
+  // the keyboard while the card stays in place and fully visible.
+  const floatingBar = Platform.OS !== "web" && (
+    <Modal
+      transparent
+      visible
+      animationType="none"
+      onRequestClose={submit}
+      softwareKeyboardLayoutMode="resize"
+    >
+      <Pressable style={StyleSheet.absoluteFill} onPress={submit} />
+      <View style={styles.floatingWrap}>
+        <View
+          style={[
+            styles.floatingBar,
+            { backgroundColor: c.card, borderColor: c.border },
+          ]}
+        >
+          <Icon name="tag" size={14} color={c.mutedForeground} />
+          {field(true)}
+          <Pressable
+            onPress={submit}
+            hitSlop={8}
+            style={[styles.doneBtn, { backgroundColor: c.primary }]}
+          >
+            <Icon name="check" size={14} color={c.primaryForeground} />
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+
   return (
     <View style={styles.wrap}>
       <Icon name="tag" size={14} color={c.mutedForeground} />
@@ -55,28 +114,8 @@ export function TagInput({ tags, onChange }: Props) {
             <Icon name="x" size={11} color={c.mutedForeground} />
           </Pressable>
         ))}
-        {adding ? (
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            onBlur={submit}
-            onSubmitEditing={submit}
-            autoFocus
-            placeholder={t.tagPlaceholder}
-            placeholderTextColor={c.mutedForeground}
-            style={[
-              styles.tagInput,
-              {
-                color: c.foreground,
-                backgroundColor: c.muted,
-                ...(Platform.OS === "web"
-                  ? ({ outlineStyle: "none" } as object)
-                  : {}),
-              },
-            ]}
-            returnKeyType="done"
-            maxLength={24}
-          />
+        {adding && Platform.OS === "web" ? (
+          field(true)
         ) : (
           <Pressable
             onPress={() => setAdding(true)}
@@ -90,6 +129,7 @@ export function TagInput({ tags, onChange }: Props) {
           </Pressable>
         )}
       </View>
+      {adding && floatingBar}
     </View>
   );
 }
@@ -142,5 +182,27 @@ const styles = StyleSheet.create({
   addLabel: {
     fontFamily: "Inter_500Medium",
     fontSize: 11,
+  },
+  floatingWrap: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  floatingBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  doneBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
