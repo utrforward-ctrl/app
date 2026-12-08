@@ -1,6 +1,6 @@
 import { Icon } from "@/components/Icon";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   Platform,
@@ -17,13 +17,26 @@ import { useTranslations } from "@/hooks/useTranslations";
 type Props = {
   tags: string[];
   onChange: (next: string[]) => void;
+  // Сообщает экрану, что открыта панель ввода тега: в это время авто-прокрутку
+  // карточки от клавиатуры нужно отключить, иначе текст карточки уползает вверх.
+  onEditingChange?: (editing: boolean) => void;
 };
 
-export function TagInput({ tags, onChange }: Props) {
+export function TagInput({ tags, onChange, onEditingChange }: Props) {
   const c = useColors();
   const t = useTranslations();
   const [draft, setDraft] = useState("");
   const [adding, setAdding] = useState(false);
+
+  // Если компонент размонтировали, пока панель была открыта, — снять блокировку.
+  useEffect(() => {
+    return () => onEditingChange?.(false);
+  }, []);
+
+  const startAdding = () => {
+    setAdding(true);
+    onEditingChange?.(true);
+  };
 
   const submit = () => {
     const v = draft.trim().replace(/^#/, "");
@@ -32,6 +45,7 @@ export function TagInput({ tags, onChange }: Props) {
     }
     setDraft("");
     setAdding(false);
+    onEditingChange?.(false);
   };
 
   const remove = (t: string) => {
@@ -118,7 +132,7 @@ export function TagInput({ tags, onChange }: Props) {
           field(true)
         ) : (
           <Pressable
-            onPress={() => setAdding(true)}
+            onPress={startAdding}
             style={[styles.addBtn, { borderColor: c.border }]}
             hitSlop={6}
           >

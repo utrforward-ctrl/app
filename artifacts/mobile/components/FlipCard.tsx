@@ -60,6 +60,7 @@ export function FlipCard({
   const c = useColors();
   const t = useTranslations();
   const [reviewDraft, setReviewDraft] = useState(() => Math.max(reviewAt, Date.now()));
+  const [tagInputActive, setTagInputActive] = useState(false);
 
   useEffect(() => {
     setReviewDraft(Math.max(reviewAt, Date.now()));
@@ -87,6 +88,7 @@ export function FlipCard({
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        enabled={!tagInputActive}
       >
         <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
           <View style={styles.frontHeader}>
@@ -134,7 +136,7 @@ export function FlipCard({
           </Pressable>
 
           <View style={styles.tagsArea}>
-            <TagInput tags={tags} onChange={onChangeTags} />
+            <TagInput tags={tags} onChange={onChangeTags} onEditingChange={setTagInputActive} />
           </View>
           <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} />
         </View>
@@ -148,6 +150,7 @@ export function FlipCard({
       contentContainerStyle={{ flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      enabled={!tagInputActive}
     >
       <View style={[styles.card, styles.back, { backgroundColor: c.card, borderColor: c.border }]}>
         <View style={styles.backHeader}>
@@ -226,7 +229,7 @@ export function FlipCard({
 
         <View style={[styles.divider, { backgroundColor: c.border }]} />
 
-        <TagInput tags={tags} onChange={onChangeTags} />
+        <TagInput tags={tags} onChange={onChangeTags} onEditingChange={setTagInputActive} />
         <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} />
       </View>
     </KeyboardAwareScrollViewCompat>
