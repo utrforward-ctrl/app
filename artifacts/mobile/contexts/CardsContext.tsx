@@ -167,12 +167,13 @@ function logReviewEvent(event: ReviewEvent, userId: string): void {
   });
 }
 
-async function fetchCards(userId: string): Promise<{ data: RemoteData | null; plan: PlanInfo | null; blocked: boolean }> {
+async function fetchCards(userId: string, rev: number | null = null): Promise<{ data: RemoteData | null; plan: PlanInfo | null; blocked: boolean; unchanged: boolean; rev: number | null }> {
   const headers = await authHeaders(userId);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch(`${getApiBase()}/cards`, {
+    const url = `${getApiBase()}/cards${rev != null ? "?rev=" + rev : ""}`;
+    const res = await fetch(url, {
       cache: "no-store",
       headers,
       signal: controller.signal,
@@ -180,10 +181,19 @@ async function fetchCards(userId: string): Promise<{ data: RemoteData | null; pl
     if (res.status === 403) {
       let code: string | null = null;
       try { code = ((await res.json()) as { code?: string })?.code ?? null; } catch { code = null; }
-      if (code === "TRIAL_EXPIRED") return { data: null, plan: null, blocked: true };
+      if (code === "TRIAL_EXPIRED") return { data: null, plan: null, blocked: true, unchanged: false, rev: null };
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    if (data && data.unchanged === true) {
+      return {
+        data: null,
+        plan: (data.plan as PlanInfo) || null,
+        blocked: false,
+        unchanged: true,
+        rev: typeof data.rev === "number" ? data.rev : null,
+      };
+    }
     return {
       data: {
         cards: Array.isArray(data.cards) ? data.cards : [],
@@ -192,6 +202,8 @@ async function fetchCards(userId: string): Promise<{ data: RemoteData | null; pl
       },
       plan: (data.plan as PlanInfo) || null,
       blocked: false,
+      unchanged: false,
+      rev: typeof data.rev === "number" ? data.rev : null,
     };
   } finally {
     clearTimeout(timeoutId);
@@ -227,23 +239,31 @@ export async function requestAudioPlay(url: string): Promise<"ok" | "denied" | "
   }
 }
 
-async function pushCards(cards: Card[], reviewedDays: string[], deletedIds: string[], userId: string): Promise<void> {
+async function pushCards(cards: Card[], reviewedDays: string[], deletedIds: string[], userId: string, baseRev: number | null = null): Promise<{ ok: boolean; rev: number | null; conflict: boolean }> {
+  if (baseRev == null) return { ok: false, rev: null, conflict: true };
   const headers = await authHeaders(userId);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
   try {
+    const raw = JSON.stringify(cards) + "\n@@UCHEBNOE@@\n" + JSON.stringify({ reviewedDays, deletedIds });
     const res = await fetch(`${getApiBase()}/cards`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json", ...headers },
-      body: JSON.stringify({ cards, reviewedDays, deletedIds }),
+      headers: { "Content-Type": "text/plain; charset=utf-8", "X-Base-Rev": String(baseRev), ...headers },
+      body: raw,
       signal: controller.signal,
     });
+    if (res.ok) {
+      let rev: number | null = null;
+      try { rev = ((await res.json()) as { rev?: number })?.rev ?? null; } catch { rev = null; }
+      return { ok: true, rev, conflict: false };
+    }
+    if (res.status === 409) return { ok: false, rev: null, conflict: true };
     if (res.status === 403) {
       let code: string | null = null;
       try { code = ((await res.json()) as { code?: string })?.code ?? null; } catch { code = null; }
       if (code === "CARD_LIMIT") throw new CardLimitError("Card limit reached");
     }
-    if (!res.ok) throw new Error(`Card sync HTTP ${res.status}`);
+    throw new Error(`Card sync HTTP ${res.status}`);
   } finally {
     clearTimeout(timeoutId);
   }
@@ -266,6 +286,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
   const active = useRef(true);
   const revision = useRef(0);
   const syncing = useRef(false);
+  const lastRevRef = useRef<number | null>(null);
   const localKey = userKey(LOCAL_KEY, userId);
   const daysKey = userKey(DAYS_KEY, userId);
   const deletedKey = userKey(DELETED_KEY, userId);
@@ -335,7 +356,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
       }
 
       try {
-        const remoteFetch = await fetchCards(userId);
+        const remoteFetch = await fetchCards(userId, null);
         if (!active.current) return;
         if (remoteFetch.blocked) {
           setTrialExpired(true);
@@ -344,6 +365,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
         if (remoteFetch.plan) setPlan(remoteFetch.plan);
         const remote = remoteFetch.data;
         if (!remote) return;
+        if (remoteFetch.rev != null) lastRevRef.current = remoteFetch.rev;
         const remoteCards = remote.cards.map(c => ({ ...c, rememberCount: c.rememberCount ?? 0 }));
 
         const remoteSnapshot = { ...remote, cards: remoteCards };
@@ -368,15 +390,22 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
         const needsPush = !sameSnapshots(snapshot, remoteSnapshot);
         if (needsPush) {
           pendingWrite.current = true;
-          try {
-            await pushCards(merged, mergedDays, allDeleted, userId);
-            if (revision.current === 0) pendingWrite.current = false;
-          } catch (err) {
-            if (err instanceof CardLimitError) {
-              pendingWrite.current = false;
-              setCardLimitBlocked(true);
-            } else {
-              console.warn("Синхронизация карточек отложена до восстановления соединения");
+          if (lastRevRef.current != null) {
+            try {
+              const push = await pushCards(merged, mergedDays, allDeleted, userId, lastRevRef.current);
+              if (push.ok) {
+                pendingWrite.current = false;
+                if (push.rev != null) lastRevRef.current = push.rev;
+              } else if (push.conflict) {
+                lastRevRef.current = null;
+              }
+            } catch (err) {
+              if (err instanceof CardLimitError) {
+                pendingWrite.current = false;
+                setCardLimitBlocked(true);
+              } else {
+                console.warn("Синхронизация карточек отложена до восстановления соединения");
+              }
             }
           }
         }
@@ -404,44 +433,46 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
     const poll = async () => {
       if (!active.current || syncing.current || syncTimer.current) return;
       syncing.current = true;
-      const startedAt = revision.current;
       try {
-        if (pendingWrite.current) {
-          await pushCards(cardsRef.current, [...daysRef.current], deletedRef.current, userId);
-          if (!active.current || revision.current !== startedAt) return;
-          pendingWrite.current = false;
-        }
-        const remoteFetch = await fetchCards(userId);
+        // 1) сначала получаем состояние сервера (лёгкий опрос по ревизии)
+        const remoteFetch = await fetchCards(userId, lastRevRef.current);
         if (remoteFetch.blocked) {
           if (active.current) setTrialExpired(true);
           return;
         }
         if (remoteFetch.plan) setPlan(remoteFetch.plan);
-        const remote = remoteFetch.data;
-        if (!remote) return;
-        if (!active.current || revision.current !== startedAt) return;
-        const remoteCards = remote.cards.map(c => ({ ...c, rememberCount: c.rememberCount ?? 0 }));
-        const remoteSnapshot = { ...remote, cards: remoteCards };
-        const snapshot = mergeSnapshots({
-          cards: cardsRef.current, reviewedDays: [...daysRef.current], deletedIds: deletedRef.current,
-        }, remoteSnapshot);
-        const { cards: merged, reviewedDays: mergedDays, deletedIds: allDeleted } = snapshot;
-        if (!sameCards(cardsRef.current, merged)) setCards(merged);
-        cardsRef.current = merged;
-        daysRef.current = new Set(mergedDays);
-        deletedRef.current = allDeleted;
-        setDeletedIds(allDeleted);
-        setReviewedDays(new Set(mergedDays));
-        await Promise.all([
-          AsyncStorage.setItem(localKey, JSON.stringify(merged)),
-          AsyncStorage.setItem(daysKey, JSON.stringify(mergedDays)),
-          AsyncStorage.setItem(deletedKey, JSON.stringify(allDeleted)),
-        ]);
-        if (!active.current || revision.current !== startedAt) return;
-        if (!sameSnapshots(snapshot, remoteSnapshot)) {
-          pendingWrite.current = true;
-          await pushCards(merged, mergedDays, allDeleted, userId);
-          if (revision.current === startedAt) pendingWrite.current = false;
+        if (!remoteFetch.unchanged && remoteFetch.data) {
+          const remote = remoteFetch.data;
+          if (remoteFetch.rev != null) lastRevRef.current = remoteFetch.rev;
+          if (!active.current) return;
+          const remoteCards = remote.cards.map(c => ({ ...c, rememberCount: c.rememberCount ?? 0 }));
+          const remoteSnapshot = { ...remote, cards: remoteCards };
+          const snapshot = mergeSnapshots({
+            cards: cardsRef.current, reviewedDays: [...daysRef.current], deletedIds: deletedRef.current,
+          }, remoteSnapshot);
+          const { cards: merged, reviewedDays: mergedDays, deletedIds: allDeleted } = snapshot;
+          if (!sameCards(cardsRef.current, merged)) setCards(merged);
+          cardsRef.current = merged;
+          daysRef.current = new Set(mergedDays);
+          deletedRef.current = allDeleted;
+          setDeletedIds(allDeleted);
+          setReviewedDays(new Set(mergedDays));
+          await Promise.all([
+            AsyncStorage.setItem(localKey, JSON.stringify(merged)),
+            AsyncStorage.setItem(daysKey, JSON.stringify(mergedDays)),
+            AsyncStorage.setItem(deletedKey, JSON.stringify(allDeleted)),
+          ]);
+          if (!sameSnapshots(snapshot, remoteSnapshot)) pendingWrite.current = true;
+        }
+        // 2) затем отправляем свои изменения, если есть
+        if (pendingWrite.current && lastRevRef.current != null) {
+          const push = await pushCards(cardsRef.current, [...daysRef.current], deletedRef.current, userId, lastRevRef.current);
+          if (push.ok) {
+            pendingWrite.current = false;
+            if (push.rev != null) lastRevRef.current = push.rev;
+          } else if (push.conflict) {
+            lastRevRef.current = null;
+          }
         }
         if (active.current) await flushReviewEventQueue(userId);
       } catch (err) {
@@ -461,7 +492,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
     return () => { clearInterval(id); pollRef.current = async () => {}; };
   }, [userId, ready, localKey, daysKey, deletedKey]);
 
-  // Sync immediately when app comes back to foreground
+    // Sync immediately when app comes back to foreground
   useEffect(() => {
     let lastState: AppStateStatus = AppState.currentState;
     const sub = AppState.addEventListener("change", (next: AppStateStatus) => {
