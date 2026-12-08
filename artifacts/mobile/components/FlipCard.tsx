@@ -9,7 +9,8 @@ import { useTranslations } from "@/hooks/useTranslations";
 import { formatShort } from "@/utils/dateUtils";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 
 const AUDIO_URL_RE = /\/api\/audio\/[a-f0-9]+\.(?:mp3|ogg|wav|m4a|aac|webm|opus)/g;
 const MAX_AUDIO = 3;
@@ -81,7 +82,7 @@ export function FlipCard({
 
   if (!flipped) {
     return (
-      <ScrollView
+      <KeyboardAwareScrollViewCompat
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -137,12 +138,12 @@ export function FlipCard({
           </View>
           <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollViewCompat>
     );
   }
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollViewCompat
       style={{ flex: 1 }}
       contentContainerStyle={{ flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
@@ -228,7 +229,7 @@ export function FlipCard({
         <TagInput tags={tags} onChange={onChangeTags} />
         <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} />
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollViewCompat>
   );
 }
 
