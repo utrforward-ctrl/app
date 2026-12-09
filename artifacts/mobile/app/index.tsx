@@ -29,7 +29,7 @@ export default function Home() {
   const scheme = useColorScheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { cards, addCard, ready, plan, cardLimitBlocked } = useCards();
+  const { cards, addCard, ready, synced, plan, cardLimitBlocked } = useCards();
   const [query, setQuery] = useState("");
   const [statsOpen, setStatsOpen] = useState(false);
 
@@ -125,10 +125,13 @@ export default function Home() {
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
       <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
-      {!ready ? (
+      {!ready || (!synced && cards.length === 0) ? (
         <View style={[styles.loading, { backgroundColor: c.background }]}>
           <Text style={[styles.loadingText, { color: c.mutedForeground }]}>
             {t.loadingCards}
+          </Text>
+          <Text style={[styles.loadingHint, { color: c.mutedForeground }]}>
+            {t.loadingCardsHint}
           </Text>
         </View>
       ) : null}
@@ -238,7 +241,7 @@ export default function Home() {
           />
         </View>
 
-        {ready && cards.length === 0 ? (
+        {synced && cards.length === 0 ? (
           <View style={[styles.empty, { backgroundColor: c.card, borderColor: c.border }]}>
             <Icon name="inbox" size={28} color={c.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: c.foreground }]}>{t.emptyTitle}</Text>
@@ -331,6 +334,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   loadingText: { fontFamily: "Inter_500Medium", fontSize: 16 },
+  loadingHint: { fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 10, textAlign: "center", paddingHorizontal: 32, lineHeight: 18 },
   fab: {
     position: "absolute",
     right: 22,

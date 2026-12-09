@@ -42,6 +42,7 @@ type CardsContextType = {
   plan: PlanInfo | null;
   trialExpired: boolean;
   cardLimitBlocked: boolean;
+  synced: boolean;
 };
 
 const LOCAL_KEY = "@cards_v1";
@@ -275,6 +276,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
   const [plan, setPlan] = useState<PlanInfo | null>(null);
   const [trialExpired, setTrialExpired] = useState(false);
   const [cardLimitBlocked, setCardLimitBlocked] = useState(false);
+  const [synced, setSynced] = useState(false);
   const [reviewedDays, setReviewedDays] = useState<Set<string>>(new Set());
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
 
@@ -302,7 +304,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
 
   // Initial load: merge remote + local
   useEffect(() => {
-    if (!userId) { setReady(true); return; }
+    if (!userId) { setReady(true); setSynced(true); return; }
     active.current = true;
     flushReviewEventQueue(userId).catch(() => {});
     (async () => {
@@ -365,6 +367,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
         if (remoteFetch.plan) setPlan(remoteFetch.plan);
         const remote = remoteFetch.data;
         if (!remote) return;
+        setSynced(true);
         if (remoteFetch.rev != null) lastRevRef.current = remoteFetch.rev;
         const remoteCards = remote.cards.map(c => ({ ...c, rememberCount: c.rememberCount ?? 0 }));
 
@@ -443,6 +446,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
         if (remoteFetch.plan) setPlan(remoteFetch.plan);
         if (!remoteFetch.unchanged && remoteFetch.data) {
           const remote = remoteFetch.data;
+          setSynced(true);
           if (remoteFetch.rev != null) lastRevRef.current = remoteFetch.rev;
           if (!active.current) return;
           const remoteCards = remote.cards.map(c => ({ ...c, rememberCount: c.rememberCount ?? 0 }));
@@ -609,8 +613,8 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
   }, [scheduleSync, daysKey]);
 
   const value = useMemo(
-    () => ({ cards, ready, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay, plan, trialExpired, cardLimitBlocked }),
-    [cards, ready, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay, plan, trialExpired, cardLimitBlocked],
+    () => ({ cards, ready, synced, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay, plan, trialExpired, cardLimitBlocked }),
+    [cards, ready, synced, reviewedDays, addCard, updateCard, deleteCard, getById, recordReviewDay, plan, trialExpired, cardLimitBlocked],
   );
 
   return (

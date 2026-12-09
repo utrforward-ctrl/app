@@ -4,6 +4,8 @@ export type Translations = {
   // tag input
   tagLabel: string;
   tagPlaceholder: string;
+  tagNewTitle: string;
+  tagAddAction: string;
   // scenario input
   scenarioLabel: string;
   scenarioPlaceholder: string;
@@ -41,6 +43,7 @@ export type Translations = {
   emptyTitle: string;
   emptyText: string;
   loadingCards: string;
+  loadingCardsHint: string;
   sectionAudio: string;
   deckAudioToday: string;
   deckAudioTodaySubActive: string;
@@ -140,6 +143,8 @@ const ru: Translations = {
   ],
   tagLabel: "тег",
   tagPlaceholder: "новый тег",
+  tagNewTitle: "Новый тег",
+  tagAddAction: "Добавить",
   scenarioLabel: "сценарий",
   scenarioPlaceholder: "новый сценарий",
   clockHour: "ЧАС",
@@ -171,6 +176,7 @@ const ru: Translations = {
   emptyTitle: "Пока нет карточек",
   emptyText: "Нажмите на кнопку «+» внизу, чтобы создать первую",
   loadingCards: "Загружаю карточки...",
+  loadingCardsHint: "Карточки хранятся на сервере. При медленном интернете первая загрузка может занять около минуты, они появятся сами.",
   sectionAudio: "Озвучка карт",
   deckAudioToday: "Аудио сегодня",
   deckAudioTodaySubActive: "Аудио карточки на сегодня",
@@ -285,6 +291,8 @@ const en: Translations = {
   ],
   tagLabel: "tag",
   tagPlaceholder: "new tag",
+  tagNewTitle: "New tag",
+  tagAddAction: "Add",
   scenarioLabel: "scenario",
   scenarioPlaceholder: "new scenario",
   clockHour: "HR",
@@ -316,6 +324,7 @@ const en: Translations = {
   emptyTitle: "No cards yet",
   emptyText: 'Tap the "+" button below to create your first card',
   loadingCards: "Loading cards...",
+  loadingCardsHint: "Cards are stored on the server. On slow internet the first load can take about a minute, they will appear by themselves.",
   sectionAudio: "Audio Playback",
   deckAudioToday: "Audio Today",
   deckAudioTodaySubActive: "Audio cards for today",
@@ -429,6 +438,8 @@ const es: Translations = {
   ],
   tagLabel: "etiq.",
   tagPlaceholder: "nueva etiqueta",
+  tagNewTitle: "Nueva etiqueta",
+  tagAddAction: "Añadir",
   scenarioLabel: "escenario",
   scenarioPlaceholder: "nuevo escenario",
   clockHour: "HR",
@@ -461,6 +472,7 @@ const es: Translations = {
   emptyTitle: "Aún no hay tarjetas",
   emptyText: "Pulsa el botón «+» abajo para crear la primera",
   loadingCards: "Cargando tarjetas...",
+  loadingCardsHint: "Las tarjetas se guardan en el servidor. Con internet lento la primera carga puede tardar un minuto, aparecerán solas.",
   sectionAudio: "Audio",
   deckAudioToday: "Audio hoy",
   deckAudioTodaySubActive: "Tarjetas de audio para hoy",
