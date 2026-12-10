@@ -1,3 +1,5 @@
+import type { AppLanguage } from "./languages";
+
 export type Translations = {
   // presets
   presets: Array<{ label: string; sub: string; days?: number; months?: number; years?: number }>;
@@ -575,4 +577,10 @@ const es: Translations = {
   audioLimit: "Has alcanzado el límite de escuchas de hoy. Inténtalo de nuevo mañana.",
 };
 
-export const translations: Record<"ru" | "en" | "es", Translations> = { ru, en, es };
+// Языки без собственных переводов (тексты добавим позже) показывают английский.
+export const translations: Record<AppLanguage, Translations> = {
+  ru, en, es,
+  pt: en, de: en, fr: en, ja: en, tr: en, ko: en, hi: en, it: en,
+  pl: en, uk: en, nl: en, ro: en, ar: en, sh: en, el: en, cs: en,
+  sv: en, hu: en,
+};

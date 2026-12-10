@@ -2,8 +2,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useColorScheme } from "react-native";
 
+import { type AppLanguage } from "@/i18n/languages";
+
 export type ThemeOverride = "system" | "light" | "dark";
-export type AppLanguage = "ru" | "en" | "es";
+export type { AppLanguage };
 
 type SettingsValue = {
   themeOverride: ThemeOverride;

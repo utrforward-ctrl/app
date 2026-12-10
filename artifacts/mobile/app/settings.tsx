@@ -5,11 +5,12 @@ import { useCards } from "@/contexts/CardsContext";
 import { type AppLanguage, type ThemeOverride, useSettings } from "@/contexts/SettingsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
+import { APP_LANGUAGES } from "@/i18n/languages";
 import { manualSignOut } from "@/app/_layout";
 import { useClerk } from "@clerk/expo";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type SegmentOption<T extends string> = { value: T; label: string };
@@ -93,12 +94,6 @@ export default function SettingsScreen() {
     { value: "dark", label: t.themeDark },
   ];
 
-  const langOptions: SegmentOption<AppLanguage>[] = [
-    { value: "ru", label: t.langRu },
-    { value: "en", label: t.langEn },
-    { value: "es", label: t.langEs },
-  ];
-
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + webPad + 12, borderBottomColor: c.border, backgroundColor: c.background }]}>
@@ -136,7 +131,7 @@ export default function SettingsScreen() {
               </View>
               <Text style={[styles.rowLabel, { color: c.foreground }]}>{t.language}</Text>
             </View>
-            <SegmentControl options={langOptions} value={language} onChange={setLanguage} accent={c.search} />
+            <LanguagePicker language={language} setLanguage={setLanguage} />
           </View>
         </View>
 
@@ -176,6 +171,70 @@ export default function SettingsScreen() {
     </View>
   );
 }
+
+// Выпадающее окно выбора языка: кнопка с текущим языком открывает список всех 21.
+function LanguagePicker({ language, setLanguage }: { language: AppLanguage; setLanguage: (l: AppLanguage) => void }) {
+  const c = useColors();
+  const t = useTranslations();
+  const [open, setOpen] = React.useState(false);
+  const current = APP_LANGUAGES.find((l) => l.code === language);
+
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [picker.btn, { backgroundColor: c.muted, borderColor: c.border, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Text style={[picker.btnText, { color: c.foreground }]}>{current?.native ?? language}</Text>
+        <Text style={{ color: c.mutedForeground, fontSize: 11 }}>▼</Text>
+      </Pressable>
+
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={picker.modalRoot} pointerEvents="box-none">
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)}>
+            <View style={picker.scrim} />
+          </Pressable>
+          <View style={picker.center}>
+            <View style={[picker.sheet, { backgroundColor: c.card, borderColor: c.border }]}>
+              <Text style={[picker.sheetTitle, { color: c.foreground }]}>{t.language}</Text>
+              <ScrollView style={picker.list} contentContainerStyle={{ gap: 2 }}>
+                {APP_LANGUAGES.map((l) => (
+                  <Pressable
+                    key={l.code}
+                    onPress={() => { setLanguage(l.code); setOpen(false); }}
+                    style={({ pressed }) => [
+                      picker.item,
+                      pressed && { opacity: 0.7 },
+                      l.code === language && { backgroundColor: c.muted },
+                    ]}
+                  >
+                    <Text style={[picker.itemText, { color: l.code === language ? c.primary : c.foreground }]}>
+                      {l.native}
+                    </Text>
+                    {l.code === language && <Icon name="check" size={15} color={c.primary} />}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const picker = StyleSheet.create({
+  btn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  btnText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
+  modalRoot: { flex: 1 },
+  scrim: { flex: 1, backgroundColor: "rgba(0, 0, 0, 0.45)" },
+  center: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
+  sheet: { width: "100%", maxWidth: 340, borderRadius: 20, borderWidth: 1, padding: 16, gap: 10 },
+  sheetTitle: { fontFamily: "Inter_700Bold", fontSize: 16, textAlign: "center" },
+  list: { maxHeight: 400 },
+  item: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 11, borderRadius: 12 },
+  itemText: { fontFamily: "Inter_500Medium", fontSize: 15 },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
