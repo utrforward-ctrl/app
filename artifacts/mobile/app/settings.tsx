@@ -61,7 +61,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { cards } = useCards();
-  const { themeOverride, setThemeOverride, language, setLanguage } = useSettings();
+  const { themeOverride, setThemeOverride, language, setLanguage, mirrorMode, setMirrorMode } = useSettings();
   const clerk = useClerk();
 
   const handleSignOut = () => {
@@ -94,6 +94,11 @@ export default function SettingsScreen() {
     { value: "dark", label: t.themeDark },
   ];
 
+  const modeOptions: SegmentOption<"normal" | "mirror">[] = [
+    { value: "normal", label: t.modeNormal },
+    { value: "mirror", label: t.modeMirror },
+  ];
+
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + webPad + 12, borderBottomColor: c.border, backgroundColor: c.background }]}>
@@ -120,6 +125,25 @@ export default function SettingsScreen() {
             </View>
             <SegmentControl options={themeOptions} value={themeOverride} onChange={setThemeOverride} accent={c.primary} />
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: c.mutedForeground }]}>{t.sectionMode}</Text>
+          <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: c.primary + "22" }]}>
+                <Icon name="layers" size={18} color={c.primary} />
+              </View>
+              <Text style={[styles.rowLabel, { color: c.foreground }]}>{t.mode}</Text>
+            </View>
+            <SegmentControl
+              options={modeOptions}
+              value={mirrorMode ? "mirror" : "normal"}
+              onChange={(v) => setMirrorMode(v === "mirror")}
+              accent={c.primary}
+            />
+          </View>
+          <Text style={[styles.modeDesc, { color: c.mutedForeground }]}>{t.modeDesc}</Text>
         </View>
 
         <View style={styles.section}>
@@ -251,6 +275,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 18, paddingTop: 24, gap: 28 },
   section: { gap: 10 },
   sectionLabel: { fontFamily: "Inter_600SemiBold", fontSize: 11, letterSpacing: 1, paddingHorizontal: 4 },
+  modeDesc: { fontFamily: "Inter_400Regular", fontSize: 12, paddingHorizontal: 4, lineHeight: 16 },
   row: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 12 },
   rowLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },

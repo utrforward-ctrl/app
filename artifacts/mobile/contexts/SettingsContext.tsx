@@ -12,6 +12,8 @@ type SettingsValue = {
   setThemeOverride: (t: ThemeOverride) => void;
   language: AppLanguage;
   setLanguage: (l: AppLanguage) => void;
+  mirrorMode: boolean;
+  setMirrorMode: (m: boolean) => void;
   resolvedTheme: "light" | "dark";
 };
 
@@ -20,6 +22,8 @@ const SettingsContext = createContext<SettingsValue>({
   setThemeOverride: () => {},
   language: "ru",
   setLanguage: () => {},
+  mirrorMode: false,
+  setMirrorMode: () => {},
   resolvedTheme: "light",
 });
 
@@ -29,6 +33,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [themeOverride, setThemeOverrideState] = useState<ThemeOverride>("system");
   const [language, setLanguageState] = useState<AppLanguage>("ru");
+  const [mirrorMode, setMirrorModeState] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
@@ -37,11 +42,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         const saved = JSON.parse(raw);
         if (saved.themeOverride) setThemeOverrideState(saved.themeOverride);
         if (saved.language) setLanguageState(saved.language);
+        if (typeof saved.mirrorMode === "boolean") setMirrorModeState(saved.mirrorMode);
       } catch {}
     });
   }, []);
 
-  const persist = async (patch: Partial<{ themeOverride: ThemeOverride; language: AppLanguage }>) => {
+  const persist = async (patch: Partial<{ themeOverride: ThemeOverride; language: AppLanguage; mirrorMode: boolean }>) => {
     const raw = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);
     const current = raw ? JSON.parse(raw) : {};
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -57,6 +63,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     persist({ language: l });
   };
 
+  const setMirrorMode = (m: boolean) => {
+    setMirrorModeState(m);
+    persist({ mirrorMode: m });
+  };
+
   const resolvedTheme: "light" | "dark" =
     themeOverride === "system"
       ? systemScheme === "dark"
@@ -66,7 +77,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <SettingsContext.Provider
-      value={{ themeOverride, setThemeOverride, language, setLanguage, resolvedTheme }}
+      value={{ themeOverride, setThemeOverride, language, setLanguage, mirrorMode, setMirrorMode, resolvedTheme }}
     >
       {children}
     </SettingsContext.Provider>

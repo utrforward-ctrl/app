@@ -4,6 +4,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { StatsBar } from "@/components/StatsBar";
 import { StatsModal } from "@/components/StatsModal";
 import { useCards } from "@/contexts/CardsContext";
+import { useSettings } from "@/contexts/SettingsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { dateSearchTokens, startOfDay, startOfTomorrow } from "@/utils/dateUtils";
@@ -30,6 +31,7 @@ export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { cards, addCard, ready, synced, plan, cardLimitBlocked } = useCards();
+  const { mirrorMode } = useSettings();
   const [query, setQuery] = useState("");
   const [statsOpen, setStatsOpen] = useState(false);
 
@@ -103,8 +105,14 @@ export default function Home() {
   };
 
   const [limitNotice, setLimitNotice] = useState(false);
+  const [mirrorNotice, setMirrorNotice] = useState(false);
 
   const handleAdd = () => {
+    if (mirrorMode) {
+      setMirrorNotice(true);
+      setTimeout(() => setMirrorNotice(false), 4000);
+      return;
+    }
     if (plan?.cardLimit != null && cards.length >= plan.cardLimit) {
       setLimitNotice(true);
       setTimeout(() => setLimitNotice(false), 4000);
@@ -189,6 +197,14 @@ export default function Home() {
           <View style={[styles.planLimitBox, { borderColor: "#ff4444" }]}>
             <Text style={[styles.planLimitText, { color: "#ff4444" }]}>
               {t.planCardLimit(plan.cardLimit)}
+            </Text>
+          </View>
+        ) : null}
+
+        {mirrorNotice ? (
+          <View style={[styles.planLimitBox, { borderColor: "#d97706", backgroundColor: "rgba(217,119,6,0.08)" }]}>
+            <Text style={[styles.planLimitText, { color: "#d97706" }]}>
+              {t.mirrorReadonlyHint}
             </Text>
           </View>
         ) : null}
