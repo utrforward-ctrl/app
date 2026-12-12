@@ -166,4 +166,11 @@ export const en: Translations = {
   clerkTimeoutTitle: "Clerk didn't load in 10 sec",
   clerkTimeoutHint: "Check: are Native applications enabled in Clerk Dashboard?",
   accountFallback: "current user",
+  sectionMode: "Work mode",
+  mode: "Mode",
+  modeDesc: "Mirror shows cards inside-out; reviewing doesn't change the schedule",
+  modeNormal: "Normal",
+  modeMirror: "Mirror",
+  mirrorReadonlyHint: "In this mode you cannot edit card content. Switch to normal mode.",
+  mirrorBadgeHint: "In this mode, the 'Remembered' and 'Forgot' buttons do not change the card's next review date.",
 };

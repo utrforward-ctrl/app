@@ -100,6 +100,14 @@ export type Translations = {
   themeSystem: string;
   themeLight: string;
   themeDark: string;
+  // work mode (mirror)
+  sectionMode: string;
+  mode: string;
+  modeDesc: string;
+  modeNormal: string;
+  modeMirror: string;
+  mirrorReadonlyHint: string;
+  mirrorBadgeHint: string;
   sectionLanguage: string;
   language: string;
   langRu: string;

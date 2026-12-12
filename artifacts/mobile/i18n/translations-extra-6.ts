@@ -160,6 +160,13 @@ export const cs: Translations = {
   clerkTimeoutTitle: "Přihlášení se nenačetlo do 10 sekund",
   clerkTimeoutHint: "Zkontroluj: jsou Native applications zapnuté v Clerk Dashboard?",
   accountFallback: "aktuální uživatel",
+  sectionMode: "Pracovní režim",
+  mode: "Režim",
+  modeDesc: "Zrcadlo zobrazuje karty naruby; opakování nemění rozvrh",
+  modeNormal: "Normální",
+  modeMirror: "Zrcadlo",
+  mirrorReadonlyHint: "V tomto režimu nelze upravovat data karty. Přepněte do normálního režimu.",
+  mirrorBadgeHint: "V tomto režimu tlačítka «Vím» a «Nevím» nemění datum dalšího opakování karty.",
 };
 
 
@@ -319,6 +326,13 @@ export const sv: Translations = {
   clerkTimeoutTitle: "Inloggningen laddade inte på 10 sekunder",
   clerkTimeoutHint: "Kontrollera: är Native applications aktiverat i Clerk Dashboard?",
   accountFallback: "aktuell användare",
+  sectionMode: "Arbetsläge",
+  mode: "Läge",
+  modeDesc: "Spegel visar korten ut-och-in; repetering ändrar inte schemat",
+  modeNormal: "Normalt",
+  modeMirror: "Spegel",
+  mirrorReadonlyHint: "I det här läget kan du inte ändra kortdata. Växla till normalläget.",
+  mirrorBadgeHint: "I det här läget ändrar knapparna «Jag minns» och «Jag glömmer» inte kortets nästa repetitionsdatum.",
 };
 
 
@@ -478,4 +492,11 @@ export const hu: Translations = {
   clerkTimeoutTitle: "A bejelentkezés 10 másodperc alatt nem töltődött be",
   clerkTimeoutHint: "Ellenőrizd: be van kapcsolva a Native applications a Clerk Dashboardban?",
   accountFallback: "aktuális felhasználó",
+  sectionMode: "Munkamód",
+  mode: "Mód",
+  modeDesc: "A tükör fordítva mutatja a kártyákat; az ismétlés nem változtatja az ütemtervet",
+  modeNormal: "Normál",
+  modeMirror: "Tükör",
+  mirrorReadonlyHint: "Ebben az módban nem módosíthatók a kártya adatai. Váltson normál módra.",
+  mirrorBadgeHint: "Ebben a módban a «Tudom» és a «Nem tudom» gombok nem változtatják meg a kártya következő ismétlésének dátumát.",
 };

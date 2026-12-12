@@ -167,4 +167,11 @@ export const es: Translations = {
   clerkTimeoutTitle: "Clerk no cargó en 10 seg",
   clerkTimeoutHint: "Comprueba: ¿están habilitadas Native applications en Clerk Dashboard?",
   accountFallback: "usuario actual",
+  sectionMode: "Modo de trabajo",
+  mode: "Modo",
+  modeDesc: "Espejo muestra las tarjetas al revés; repasar no cambia el calendario",
+  modeNormal: "Normal",
+  modeMirror: "Espejo",
+  mirrorReadonlyHint: "En este modo no se pueden modificar los datos de la tarjeta. Cambia al modo normal.",
+  mirrorBadgeHint: "En este modo, los botones «Recuerdo» y «Olvidé» no cambian la fecha del próximo repaso de la tarjeta.",
 };

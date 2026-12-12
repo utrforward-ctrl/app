@@ -167,4 +167,11 @@ export const ru: Translations = {
   clerkTimeoutTitle: "Clerk не загрузился за 10 сек",
   clerkTimeoutHint: "Проверьте: Native applications включены в Clerk Dashboard?",
   accountFallback: "текущего пользователя",
+  sectionMode: "Режим работы",
+  mode: "Режим",
+  modeDesc: "«Зеркало» показывает карточки наизнанку; решение не меняет расписание повторений",
+  modeNormal: "Обычный",
+  modeMirror: "Зеркало",
+  mirrorReadonlyHint: "В этом режиме нельзя вносить данные в карточку. Переключитесь в обычный режим.",
+  mirrorBadgeHint: "В этом режиме кнопки «Помню» и «Не помню» не изменяют дату следующего показа карточки.",
 };

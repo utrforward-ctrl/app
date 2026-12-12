@@ -156,6 +156,13 @@ export const ar: Translations = {
   clerkTimeoutTitle: "لم يُحمَّل تسجيل الدخول خلال 10 ثوانٍ",
   clerkTimeoutHint: "تحقق: هل Native applications مفعّلة في Clerk Dashboard؟",
   accountFallback: "المستخدم الحالي",
+  sectionMode: "وضع العمل",
+  mode: "الوضع",
+  modeDesc: "المرآة تعرض البطاقات مقلوبة؛ المراجعة لا تغيّر الجدول",
+  modeNormal: "عادي",
+  modeMirror: "مرآة",
+  mirrorReadonlyHint: "لا يمكن تعديل بيانات البطاقة في هذا الوضع. بدّل إلى الوضع العادي.",
+  mirrorBadgeHint: "في هذا الوضع، لا يغيّر زرا «أذكر» و«نسيت» تاريخ المراجعة التالية للبطاقة.",
 };
 
 
@@ -315,6 +322,13 @@ export const sh: Translations = {
   clerkTimeoutTitle: "Prijava se nije učitala za 10 sekundi",
   clerkTimeoutHint: "Proveri: da li je Native applications uključeno u Clerk Dashboard?",
   accountFallback: "trenutni korisnik",
+  sectionMode: "Režim rada",
+  mode: "Režim",
+  modeDesc: "Ogledalo prikazuje kartice naopako; ponavljanje ne menja raspored",
+  modeNormal: "Uobičajen",
+  modeMirror: "Ogledalo",
+  mirrorReadonlyHint: "U ovom režimu ne možete menjati podatke kartice. Prebacite se na uobičajeni režim.",
+  mirrorBadgeHint: "U ovom režimu, dugmad «Znam» i «Ne znam» ne menjaju datum sledećeg ponavljanja kartice.",
 };
 
 
@@ -474,4 +488,11 @@ export const el: Translations = {
   clerkTimeoutTitle: "Η σύνδεση δεν φορτώθηκε σε 10 δευτερόλεπτα",
   clerkTimeoutHint: "Ελέγξτε: είναι ενεργοποιημένες οι Native applications στο Clerk Dashboard;",
   accountFallback: "τρέχων χρήστης",
+  sectionMode: "Λειτουργία εργασίας",
+  mode: "Λειτουργία",
+  modeDesc: "Ο καθρέφτης δείχνει τις κάρτες ανάποδα· η επανάληψη δεν αλλάζει το πρόγραμμα",
+  modeNormal: "Κανονική",
+  modeMirror: "Καθρέφτης",
+  mirrorReadonlyHint: "Σε αυτή τη λειτουργία δεν μπορείτε να αλλάξετε τα δεδομένα της κάρτας. Εναλλαξτέ στην κανονική λειτουργία.",
+  mirrorBadgeHint: "Σε αυτή τη λειτουργία, τα κουμπιά «Το θυμάμαι» και «Δεν το θυμάμαι» δεν αλλάζουν την ημερομηνία της επόμενης επανάληψης της κάρτας.",
 };

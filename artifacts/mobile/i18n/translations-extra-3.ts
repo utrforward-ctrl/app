@@ -156,6 +156,13 @@ export const hi: Translations = {
   clerkTimeoutTitle: "लॉगिन 10 सेकंड में लोड नहीं हुआ",
   clerkTimeoutHint: "जाँचें: Clerk Dashboard में Native applications चालू है?",
   accountFallback: "मौजूदा उपयोगकर्ता",
+  sectionMode: "कार्य मोड",
+  mode: "मोड",
+  modeDesc: "मिरर कार्ड को उलटा दिखाता है; दोहराने से शेड्यूल नहीं बदलता",
+  modeNormal: "सामान्य",
+  modeMirror: "मिरर",
+  mirrorReadonlyHint: "इस मोड में कार्ड का डेटा बदला नहीं जा सकता। सामान्य मोड पर जाएँ।",
+  mirrorBadgeHint: "इस मोड में «याद है» और «भूल गया» बटन कार्ड की अगली दोहराव तारीख़ नहीं बदलते।",
 };
 
 
@@ -315,6 +322,13 @@ export const it: Translations = {
   clerkTimeoutTitle: "L'accesso non si è caricato in 10 secondi",
   clerkTimeoutHint: "Controlla: Native applications è attivo nella Clerk Dashboard?",
   accountFallback: "utente attuale",
+  sectionMode: "Modalità di lavoro",
+  mode: "Modo",
+  modeDesc: "Specchio mostra le schede al contrario; ripassare non cambia il calendario",
+  modeNormal: "Normale",
+  modeMirror: "Specchio",
+  mirrorReadonlyHint: "In questa modalità non è possibile modificare i dati della scheda. Passa alla modalità normale.",
+  mirrorBadgeHint: "In questa modalità, i pulsanti «Lo so» e «Non lo so» non modificano la data della prossima ripassata della scheda.",
 };
 
 
@@ -474,4 +488,11 @@ export const pl: Translations = {
   clerkTimeoutTitle: "Logowanie nie załadowało się w 10 sekund",
   clerkTimeoutHint: "Sprawdź: czy Native applications jest włączone w Clerk Dashboard?",
   accountFallback: "bieżący użytkownik",
+  sectionMode: "Tryb pracy",
+  mode: "Tryb",
+  modeDesc: "Lustro pokazuje karty od odwrotnej strony; powtórki nie zmieniają harmonogramu",
+  modeNormal: "Zwykły",
+  modeMirror: "Lustro",
+  mirrorReadonlyHint: "W tym trybie nie można zmieniać danych karty. Przełącz się na tryb zwykły.",
+  mirrorBadgeHint: "W tym trybie przyciski «Pamiętam» i «Nie pamiętam» nie zmieniają daty następnej powtórki karty.",
 };

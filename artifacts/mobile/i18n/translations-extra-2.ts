@@ -156,6 +156,13 @@ export const ja: Translations = {
   clerkTimeoutTitle: "ログインが10秒以内に読み込まれませんでした",
   clerkTimeoutHint: "確認：Clerk DashboardでNative applicationsが有効になっていますか？",
   accountFallback: "現在のユーザー",
+  sectionMode: "作業モード",
+  mode: "モード",
+  modeDesc: "ミラーはカードを裏返しに表示し、復習してもスケジュールは変わりません",
+  modeNormal: "通常",
+  modeMirror: "ミラー",
+  mirrorReadonlyHint: "このモードではカードの内容を編集できません。通常モードに切り替えてください。",
+  mirrorBadgeHint: "このモードでは、「覚えた」と「忘れた」ボタンはカードの次回復習日を変更しません。",
 };
 
 
@@ -315,6 +322,13 @@ export const tr: Translations = {
   clerkTimeoutTitle: "Giriş 10 saniyede yüklenmedi",
   clerkTimeoutHint: "Kontrol et: Clerk Dashboard'da Native applications etkin mi?",
   accountFallback: "geçerli kullanıcı",
+  sectionMode: "Çalışma modu",
+  mode: "Mod",
+  modeDesc: "Ayna, kartları ters yüzden gösterir; tekrar etmek takvimi değiştirmez",
+  modeNormal: "Normal",
+  modeMirror: "Ayna",
+  mirrorReadonlyHint: "Bu modda kart verileri değiştirilemez. Normal moda geçin.",
+  mirrorBadgeHint: "Bu modda «Biliyorum» ve «Bilmiyorum» düğmeleri kartın bir sonraki tekrar tarihini değiştirmez.",
 };
 
 
@@ -474,4 +488,11 @@ export const ko: Translations = {
   clerkTimeoutTitle: "로그인이 10초 안에 로드되지 않았습니다",
   clerkTimeoutHint: "확인: Clerk Dashboard에서 Native applications가 켜져 있나요?",
   accountFallback: "현재 사용자",
+  sectionMode: "작업 모드",
+  mode: "모드",
+  modeDesc: "미러는 카드를 거꾸로 표시하며, 복습해도 일정이 바뀌지 않습니다",
+  modeNormal: "일반",
+  modeMirror: "미러",
+  mirrorReadonlyHint: "이 모드에서는 카드 내용을 편집할 수 없습니다. 일반 모드로 전환하세요.",
+  mirrorBadgeHint: "이 모드에서는 '기억했어요'와 '모르겠어요' 버튼이 카드의 다음 복습 날짜를 변경하지 않습니다.",
 };

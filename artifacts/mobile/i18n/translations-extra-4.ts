@@ -161,6 +161,13 @@ export const uk: Translations = {
   clerkTimeoutTitle: "Вхід не завантажився за 10 секунд",
   clerkTimeoutHint: "Перевірте: чи ввімкнені Native applications у Clerk Dashboard?",
   accountFallback: "поточний користувач",
+  sectionMode: "Режим роботи",
+  mode: "Режим",
+  modeDesc: "«Дзеркало» показує картки навиворіт; розв'язання не змінює розклад",
+  modeNormal: "Звичайний",
+  modeMirror: "Дзеркало",
+  mirrorReadonlyHint: "У цьому режимі не можна вносити дані в картку. Перейдіть у звичайний режим.",
+  mirrorBadgeHint: "У цьому режимі кнопки «Пам'ятаю» і «Забув» не змінюють дату наступного показу картки.",
 };
 
 
@@ -320,6 +327,13 @@ export const nl: Translations = {
   clerkTimeoutTitle: "Inloggen laadde niet binnen 10 seconden",
   clerkTimeoutHint: "Controleer: staat Native applications aan in het Clerk Dashboard?",
   accountFallback: "huidige gebruiker",
+  sectionMode: "Werkmodus",
+  mode: "Modus",
+  modeDesc: "Spiegel toont kaarten binnenstebuiten; herhalen wijzigt het schema niet",
+  modeNormal: "Normaal",
+  modeMirror: "Spiegel",
+  mirrorReadonlyHint: "In deze modus kun je kaartgegevens niet bewerken. Schakel over naar de normale modus.",
+  mirrorBadgeHint: "In deze modus veranderen de knoppen «Weet ik» en «Weet ik niet» de datum van de volgende herhaling van de kaart niet.",
 };
 
 
@@ -479,4 +493,11 @@ export const ro: Translations = {
   clerkTimeoutTitle: "Autentificarea nu s-a încărcat în 10 secunde",
   clerkTimeoutHint: "Verifică: este Native applications activat în Clerk Dashboard?",
   accountFallback: "utilizatorul curent",
+  sectionMode: "Mod de lucru",
+  mode: "Mod",
+  modeDesc: "Oglinda arată cardurile pe dos; repetarea nu schimbă programul",
+  modeNormal: "Normal",
+  modeMirror: "Oglindă",
+  mirrorReadonlyHint: "În acest mod nu se pot modifica datele cardului. Treci la modul normal.",
+  mirrorBadgeHint: "În acest mod, butoanele «Știu» și «Nu știu» nu schimbă data următoarei repetări a cardului.",
 };

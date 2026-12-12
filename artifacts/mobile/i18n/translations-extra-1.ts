@@ -156,6 +156,13 @@ export const pt: Translations = {
   clerkTimeoutTitle: "O login não carregou em 10 segundos",
   clerkTimeoutHint: "Verifique: Native applications está ativado no Clerk Dashboard?",
   accountFallback: "usuário atual",
+  sectionMode: "Modo de trabalho",
+  mode: "Modo",
+  modeDesc: "O Espelho mostra os cartões do avesso; revisar não muda o calendário",
+  modeNormal: "Normal",
+  modeMirror: "Espelho",
+  mirrorReadonlyHint: "Neste modo não é possível editar os dados do cartão. Mude para o modo normal.",
+  mirrorBadgeHint: "Neste modo, os botões «Lembrei» e «Esqueci» não alteram a data da próxima revisão do cartão.",
 };
 
 
@@ -315,6 +322,13 @@ export const de: Translations = {
   clerkTimeoutTitle: "Die Anmeldung wurde in 10 Sekunden nicht geladen",
   clerkTimeoutHint: "Prüfe: Sind Native applications im Clerk Dashboard aktiviert?",
   accountFallback: "aktueller Benutzer",
+  sectionMode: "Arbeitsmodus",
+  mode: "Modus",
+  modeDesc: "Spiegel zeigt Karten von der anderen Seite; Wiederholen ändert den Zeitplan nicht",
+  modeNormal: "Normal",
+  modeMirror: "Spiegel",
+  mirrorReadonlyHint: "In diesem Modus können Kartendaten nicht bearbeitet werden. Wechsle in den normalen Modus.",
+  mirrorBadgeHint: "In diesem Modus ändern die Schaltflächen «Gewusst» und «Vergessen» das Datum der nächsten Wiederholung der Karte nicht.",
 };
 
 
@@ -474,4 +488,11 @@ export const fr: Translations = {
   clerkTimeoutTitle: "La connexion ne s'est pas chargée en 10 secondes",
   clerkTimeoutHint: "Vérifie : Native applications est-il activé dans le Clerk Dashboard ?",
   accountFallback: "utilisateur actuel",
+  sectionMode: "Mode de travail",
+  mode: "Mode",
+  modeDesc: "Miroir affiche les cartes à l'envers ; réviser ne change pas le calendrier",
+  modeNormal: "Normal",
+  modeMirror: "Miroir",
+  mirrorReadonlyHint: "Dans ce mode, impossible de modifier les données de la carte. Passe en mode normal.",
+  mirrorBadgeHint: "Dans ce mode, les boutons « Su » et « Oublié » ne modifient pas la date du prochain examen de la carte.",
 };
