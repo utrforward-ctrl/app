@@ -118,6 +118,8 @@ type Props = {
   startEditing?: boolean;
   endEditingSignal?: number;
   onEditingChange?: (editing: boolean) => void;
+  readOnly?: boolean;
+  onBlocked?: () => void;
 };
 
 export function EditableText({
@@ -133,11 +135,13 @@ export function EditableText({
   startEditing = false,
   endEditingSignal = 0,
   onEditingChange,
+  readOnly = false,
+  onBlocked,
 }: Props) {
   const c = useColors();
   const t = useTranslations();
   const resolvedPlaceholder = placeholder ?? t.tapToEnter;
-  const [editing, setEditing] = useState(startEditing);
+  const [editing, setEditing] = useState(startEditing && !readOnly);
   const [playingUrl, setPlayingUrl] = useState<string | null>(null);
   const [limitNotice, setLimitNotice] = useState(false);
   const ref = useRef<TextInput>(null);
@@ -234,7 +238,7 @@ export function EditableText({
 
   if (!value) {
     return (
-      <Pressable onPress={() => setEditing(true)} style={styles.wrap}>
+      <Pressable onPress={readOnly ? onBlocked : () => setEditing(true)} style={styles.wrap}>
         <Text
           style={[
             styles.text,
@@ -257,7 +261,7 @@ export function EditableText({
   const linkFontSize = Math.round(fontSize * 0.5);
 
   return (
-    <Pressable onPress={() => setEditing(true)} style={styles.wrap}>
+    <Pressable onPress={readOnly ? onBlocked : () => setEditing(true)} style={styles.wrap}>
       <Text
         style={[
           styles.text,

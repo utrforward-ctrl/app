@@ -36,6 +36,8 @@ type Props = {
   showSchedule?: boolean;
   endEditingSignal?: number;
   onEditingChange?: (editing: boolean) => void;
+  mirror?: boolean;
+  onBlocked?: () => void;
 };
 
 export function FlipCard({
@@ -56,11 +58,15 @@ export function FlipCard({
   showSchedule = false,
   endEditingSignal,
   onEditingChange,
+  mirror = false,
+  onBlocked,
 }: Props) {
   const c = useColors();
   const t = useTranslations();
   const [reviewDraft, setReviewDraft] = useState(() => Math.max(reviewAt, Date.now()));
   const [tagInputActive, setTagInputActive] = useState(false);
+  const frontText = mirror ? back : front;
+  const backText = mirror ? front : back;
 
   useEffect(() => {
     setReviewDraft(Math.max(reviewAt, Date.now()));
@@ -105,9 +111,11 @@ export function FlipCard({
               key="front"
               endEditingSignal={endEditingSignal}
               onEditingChange={onEditingChange}
-              value={front}
+              value={frontText}
               onChange={onChangeFront}
-              placeholder={isNew ? t.placeholderFrontNew : t.placeholderFrontEdit}
+              readOnly={mirror}
+              onBlocked={onBlocked}
+              placeholder={mirror ? t.placeholderBackEdit : isNew ? t.placeholderFrontNew : t.placeholderFrontEdit}
               fontSize={26}
               align="center"
               fontFamily="Inter_600SemiBold"
@@ -115,12 +123,14 @@ export function FlipCard({
             />
           </View>
 
-          <View style={styles.recorderRow}>
-            <AudioRecorder
-              disabled={countAudio(front) >= MAX_AUDIO}
-              onRecorded={(url) => onChangeFront(front ? front + "\n" + url : url)}
-            />
-          </View>
+          {!mirror && (
+            <View style={styles.recorderRow}>
+              <AudioRecorder
+                disabled={countAudio(front) >= MAX_AUDIO}
+                onRecorded={(url) => onChangeFront(front ? front + "\n" + url : url)}
+              />
+            </View>
+          )}
 
           <Pressable
             onPress={flip}
@@ -136,9 +146,19 @@ export function FlipCard({
           </Pressable>
 
           <View style={styles.tagsArea}>
-            <TagInput tags={tags} onChange={onChangeTags} onEditingChange={setTagInputActive} />
+            {mirror ? (
+              <View style={styles.staticTags}>
+                {tags.map((tag) => (
+                  <Pressable key={tag} onPress={onBlocked} style={[styles.tagPill, { backgroundColor: c.muted }]}>
+                    <Text style={[styles.tagPillText, { color: c.mutedForeground }]}>{tag}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <TagInput tags={tags} onChange={onChangeTags} onEditingChange={setTagInputActive} />
+            )}
           </View>
-          <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} />
+          <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} mirror={mirror} onBlocked={onBlocked} />
         </View>
       </KeyboardAwareScrollViewCompat>
     );
@@ -155,12 +175,14 @@ export function FlipCard({
       <View style={[styles.card, styles.back, { backgroundColor: c.card, borderColor: c.border }]}>
         <View style={styles.backHeader}>
           <View style={styles.backHeaderLeft}>
-            <View style={[styles.tagPill, { backgroundColor: c.muted }]}>
-              <Icon name="check-circle" size={11} color={c.primary} />
-              <Text style={[styles.tagPillText, { color: c.foreground }]}>
-                {t.answerLabel}
-              </Text>
-            </View>
+            {!mirror && (
+              <View style={[styles.tagPill, { backgroundColor: c.muted }]}>
+                <Icon name="check-circle" size={11} color={c.primary} />
+                <Text style={[styles.tagPillText, { color: c.foreground }]}>
+                  {t.answerLabel}
+                </Text>
+              </View>
+            )}
             <View style={[styles.tagPill, { backgroundColor: c.muted }]}>
               <Icon name="clock" size={11} color={c.mutedForeground} />
               <Text style={[styles.tagPillText, { color: c.mutedForeground }]}>
@@ -178,9 +200,11 @@ export function FlipCard({
             key="back"
             endEditingSignal={endEditingSignal}
             onEditingChange={onEditingChange}
-            value={back}
+            value={backText}
             onChange={onChangeBack}
-            placeholder={isNew ? t.placeholderBackNew : t.placeholderBackEdit}
+            readOnly={mirror}
+            onBlocked={onBlocked}
+            placeholder={mirror ? t.placeholderFrontEdit : isNew ? t.placeholderBackNew : t.placeholderBackEdit}
             fontSize={20}
             align="center"
             fontFamily="Inter_500Medium"
@@ -188,12 +212,14 @@ export function FlipCard({
           />
         </View>
 
-        <View style={styles.recorderRow}>
-          <AudioRecorder
-            disabled={countAudio(back) >= MAX_AUDIO}
-            onRecorded={(url) => onChangeBack(back ? back + "\n" + url : url)}
-          />
-        </View>
+        {!mirror && (
+          <View style={styles.recorderRow}>
+            <AudioRecorder
+              disabled={countAudio(back) >= MAX_AUDIO}
+              onRecorded={(url) => onChangeBack(back ? back + "\n" + url : url)}
+            />
+          </View>
+        )}
 
         {showSchedule && (
           <>
@@ -229,8 +255,18 @@ export function FlipCard({
 
         <View style={[styles.divider, { backgroundColor: c.border }]} />
 
-        <TagInput tags={tags} onChange={onChangeTags} onEditingChange={setTagInputActive} />
-        <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} />
+        {mirror ? (
+          <View style={styles.staticTags}>
+            {tags.map((tag) => (
+              <Pressable key={tag} onPress={onBlocked} style={[styles.tagPill, { backgroundColor: c.muted }]}>
+                <Text style={[styles.tagPillText, { color: c.mutedForeground }]}>{tag}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <TagInput tags={tags} onChange={onChangeTags} onEditingChange={setTagInputActive} />
+        )}
+        <ScenarioRow scenario={scenario} onChange={onChangeScenario} c={c} t={t} mirror={mirror} onBlocked={onBlocked} />
       </View>
     </KeyboardAwareScrollViewCompat>
   );
@@ -241,12 +277,31 @@ function ScenarioRow({
   onChange,
   c,
   t,
+  mirror,
+  onBlocked,
 }: {
   scenario?: string;
   onChange?: (v: string) => void;
   c: ReturnType<typeof useColors>;
   t: ReturnType<typeof useTranslations>;
+  mirror?: boolean;
+  onBlocked?: () => void;
 }) {
+  if (mirror) {
+    return (
+      <View style={scenarioStyles.row}>
+        <Icon name="film" size={13} color={c.mutedForeground} />
+        <Pressable onPress={onBlocked} hitSlop={6} style={scenarioStyles.staticWrap}>
+          <Text
+            style={[scenarioStyles.staticText, { color: scenario ? c.foreground : c.mutedForeground }]}
+            numberOfLines={2}
+          >
+            {scenario || t.scenarioPlaceholder}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={scenarioStyles.row}>
       <Icon name="film" size={13} color={c.mutedForeground} />
@@ -264,6 +319,8 @@ function ScenarioRow({
 const scenarioStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   input: { flex: 1, fontFamily: "Inter_400Regular", fontSize: 12, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  staticWrap: { flex: 1 },
+  staticText: { fontFamily: "Inter_400Regular", fontSize: 12 },
 });
 
 const styles = StyleSheet.create({
@@ -280,6 +337,7 @@ const styles = StyleSheet.create({
   flipBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 48, borderRadius: 14 },
   flipBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 15 },
   tagsArea: { minHeight: 30 },
+  staticTags: { flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "center" },
   recorderRow: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 2 },
   divider: { height: StyleSheet.hairlineWidth },
   section: { gap: 4, alignItems: "center" },

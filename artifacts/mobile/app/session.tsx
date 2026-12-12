@@ -1,12 +1,13 @@
 import { Icon } from "@/components/Icon";
 import { FlipCard } from "@/components/FlipCard";
 import { useCards } from "@/contexts/CardsContext";
+import { useSettings } from "@/contexts/SettingsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { applyForget, applyManual, applyRemember } from "@/utils/srsUtils";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   BackHandler,
@@ -41,6 +42,15 @@ export default function Session() {
   const isBrowseMode = params.isBrowse === "1";
 
   const { cards, updateCard, deleteCard, recordReviewDay } = useCards();
+  const { mirrorMode, setMirrorMode } = useSettings();
+  const mirrorUsedRef = useRef(false);
+  const [blockedToast, setBlockedToast] = useState(false);
+  const blockedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showBlocked = useCallback(() => {
+    setBlockedToast(true);
+    if (blockedTimer.current) clearTimeout(blockedTimer.current);
+    blockedTimer.current = setTimeout(() => setBlockedToast(false), 3000);
+  }, []);
 
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -93,11 +103,28 @@ export default function Session() {
     );
   }
 
+  if (isNewFlow && mirrorMode) {
+    return (
+      <View style={[styles.root, { backgroundColor: c.background }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={[styles.emptyWrap, { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 20) }]}>
+          <Text style={[styles.mirrorHint, { color: c.foreground }]}>{t.mirrorReadonlyHint}</Text>
+          <Pressable
+            onPress={() => router.replace("/")}
+            style={[styles.btn, { backgroundColor: c.primary }]}
+          >
+            <Text style={[styles.btnText, { color: c.primaryForeground }]}>{t.goHome}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   const goNext = () => {
     Keyboard.dismiss();
     setEditingCardId(null);
     if (index + 1 >= idList.length) {
-      if (isBrowseMode) {
+      if (isBrowseMode || mirrorMode || mirrorUsedRef.current) {
         setDone(true);
       } else {
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -109,14 +136,16 @@ export default function Session() {
   };
 
   const handleRemember = () => {
-    if (!isBrowseMode) { updateCard(card.id, applyRemember(card)); recordReviewDay(); }
+    if (mirrorMode) mirrorUsedRef.current = true;
+    if (!isBrowseMode && !mirrorMode) { updateCard(card.id, applyRemember(card)); recordReviewDay(); }
     setSessionStats(s => ({ ...s, remember: s.remember + 1 }));
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     goNext();
   };
 
   const handleForget = () => {
-    if (!isBrowseMode) { updateCard(card.id, applyForget(card)); recordReviewDay(); }
+    if (mirrorMode) mirrorUsedRef.current = true;
+    if (!isBrowseMode && !mirrorMode) { updateCard(card.id, applyForget(card)); recordReviewDay(); }
     setSessionStats(s => ({ ...s, forget: s.forget + 1 }));
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     goNext();
@@ -137,7 +166,8 @@ export default function Session() {
 
   const handleSkip = () => goNext();
   const handleViewed = () => {
-    if (isBrowseMode) setSessionStats(s => ({ ...s, viewed: s.viewed + 1 }));
+    if (mirrorMode) mirrorUsedRef.current = true;
+    if (isBrowseMode || mirrorMode) setSessionStats(s => ({ ...s, viewed: s.viewed + 1 }));
     goNext();
   };
 
@@ -247,7 +277,9 @@ export default function Session() {
           >
             <Icon name="check" size={16} color={c.primary} />
             <Text style={[styles.srsBtnLabel, { color: c.primary }]}>{t.remembered}</Text>
-            <Text style={[styles.srsBtnSub, { color: c.primary + "aa" }]}>{nextRememberLabel}</Text>
+            {!mirrorMode && (
+              <Text style={[styles.srsBtnSub, { color: c.primary + "aa" }]}>{nextRememberLabel}</Text>
+            )}
           </Pressable>
 
           <Pressable
@@ -301,10 +333,26 @@ export default function Session() {
         <View style={styles.headerCenter}>
           <Text style={[styles.headerTitle, { color: c.foreground }]} numberOfLines={1}>{label}</Text>
           <Text style={[styles.headerSub, { color: c.mutedForeground }]}>{index + 1} / {idList.length}</Text>
+          <Pressable
+            testID="session-mode-badge"
+            onPress={() => setMirrorMode(!mirrorMode)}
+            onLongPress={() => Alert.alert(t.sectionMode, t.mirrorBadgeHint)}
+            hitSlop={6}
+            style={[styles.modeBadge, { backgroundColor: mirrorMode ? c.primary + "22" : c.muted, borderColor: mirrorMode ? c.primary + "55" : c.border }]}
+          >
+            <Icon name="layers" size={11} color={mirrorMode ? c.primary : c.mutedForeground} />
+            <Text style={[styles.modeBadgeText, { color: mirrorMode ? c.primary : c.mutedForeground }]}>
+              {mirrorMode ? t.modeMirror : t.modeNormal}
+            </Text>
+          </Pressable>
         </View>
-        <Pressable onPress={handleDelete} hitSlop={10} style={[styles.headerBtn, { backgroundColor: c.muted }]}>
-          <Icon name="trash-2" size={18} color={c.destructive} />
-        </Pressable>
+        {mirrorMode ? (
+          <View style={styles.headerBtn} />
+        ) : (
+          <Pressable onPress={handleDelete} hitSlop={10} style={[styles.headerBtn, { backgroundColor: c.muted }]}>
+            <Icon name="trash-2" size={18} color={c.destructive} />
+          </Pressable>
+        )}
       </View>
 
       <KeyboardAvoidingView behavior="padding" style={styles.body} keyboardVerticalOffset={0}>
@@ -322,6 +370,8 @@ export default function Session() {
             onFlip={setFlipped}
             isNew={isNewFlow}
             showSchedule={manualMode}
+            mirror={mirrorMode}
+            onBlocked={showBlocked}
             onChangeFront={(v) => updateCard(card.id, { front: v })}
             onChangeBack={(v) => updateCard(card.id, { back: v })}
             onChangeTags={(v) => updateCard(card.id, { tags: v })}
@@ -334,6 +384,12 @@ export default function Session() {
           {renderFooter()}
         </View>
       </KeyboardAvoidingView>
+
+      {blockedToast ? (
+        <View style={[styles.blockedToast, { bottom: insets.bottom + 120, backgroundColor: c.card, borderColor: "#d97706" }]} pointerEvents="none">
+          <Text style={[styles.blockedToastText, { color: "#d97706" }]}>{t.mirrorReadonlyHint}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -387,4 +443,9 @@ const styles = StyleSheet.create({
   statsHeading: { fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1, marginBottom: 8, textAlign: "center" },
   doneBtn: { marginTop: 8, height: 48, paddingHorizontal: 24, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   doneBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 15 },
+  modeBadge: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
+  modeBadgeText: { fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 0.2 },
+  mirrorHint: { fontFamily: "Inter_500Medium", fontSize: 15, textAlign: "center", lineHeight: 22 },
+  blockedToast: { position: "absolute", left: 16, right: 16, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" },
+  blockedToastText: { fontFamily: "Inter_500Medium", fontSize: 12, textAlign: "center", lineHeight: 16 },
 });
