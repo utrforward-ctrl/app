@@ -158,7 +158,6 @@ export const ar: Translations = {
   accountFallback: "المستخدم الحالي",
 };
 
-import type { Translations } from "./translations";
 
 export const sh: Translations = {
   presets: [{"label":"Sutra","sub":"+1 dan","days":1},{"label":"4 dana","sub":"za 4 dana","days":4},{"label":"25 dana","sub":"za 25 dana","days":25},{"label":"2 mes.","sub":"za 2 meseca","months":2},{"label":"4 mes.","sub":"za 4 meseca","months":4},{"label":"1 god.","sub":"za godinu","years":1}],
@@ -318,7 +317,6 @@ export const sh: Translations = {
   accountFallback: "trenutni korisnik",
 };
 
-import type { Translations } from "./translations";
 
 export const el: Translations = {
   presets: [{"label":"Αύριο","sub":"+1 ημέρα","days":1},{"label":"4 ημέρες","sub":"σε 4 ημέρες","days":4},{"label":"25 ημέρες","sub":"σε 25 ημέρες","days":25},{"label":"2 μήν.","sub":"σε 2 μήνες","months":2},{"label":"4 μήν.","sub":"σε 4 μήνες","months":4},{"label":"1 έτος","sub":"σε 1 έτος","years":1}],

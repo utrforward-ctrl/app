@@ -158,7 +158,6 @@ export const pt: Translations = {
   accountFallback: "usuário atual",
 };
 
-import type { Translations } from "./translations";
 
 export const de: Translations = {
   presets: [{"label":"Morgen","sub":"+1 Tag","days":1},{"label":"4 Tage","sub":"in 4 T.","days":4},{"label":"25 Tage","sub":"in 25 T.","days":25},{"label":"2 Mon.","sub":"in 2 Mon.","months":2},{"label":"4 Mon.","sub":"in 4 Mon.","months":4},{"label":"1 Jahr","sub":"in 1 Jahr","years":1}],
@@ -318,7 +317,6 @@ export const de: Translations = {
   accountFallback: "aktueller Benutzer",
 };
 
-import type { Translations } from "./translations";
 
 export const fr: Translations = {
   presets: [{"label":"Demain","sub":"+1 jour","days":1},{"label":"4 jours","sub":"dans 4 j","days":4},{"label":"25 jours","sub":"dans 25 j","days":25},{"label":"2 mois","sub":"dans 2 mois","months":2},{"label":"4 mois","sub":"dans 4 mois","months":4},{"label":"1 an","sub":"dans 1 an","years":1}],

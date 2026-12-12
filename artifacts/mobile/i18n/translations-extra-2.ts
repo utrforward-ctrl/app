@@ -158,7 +158,6 @@ export const ja: Translations = {
   accountFallback: "現在のユーザー",
 };
 
-import type { Translations } from "./translations";
 
 export const tr: Translations = {
   presets: [{"label":"Yarın","sub":"+1 gün","days":1},{"label":"4 gün","sub":"4 gün sonra","days":4},{"label":"25 gün","sub":"25 gün sonra","days":25},{"label":"2 ay","sub":"2 ay sonra","months":2},{"label":"4 ay","sub":"4 ay sonra","months":4},{"label":"1 yıl","sub":"1 yıl sonra","years":1}],
@@ -318,7 +317,6 @@ export const tr: Translations = {
   accountFallback: "geçerli kullanıcı",
 };
 
-import type { Translations } from "./translations";
 
 export const ko: Translations = {
   presets: [{"label":"내일","sub":"+1일","days":1},{"label":"4일","sub":"4일 후","days":4},{"label":"25일","sub":"25일 후","days":25},{"label":"2개월","sub":"2개월 후","months":2},{"label":"4개월","sub":"4개월 후","months":4},{"label":"1년","sub":"1년 후","years":1}],

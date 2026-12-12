@@ -162,7 +162,6 @@ export const cs: Translations = {
   accountFallback: "aktuální uživatel",
 };
 
-import type { Translations } from "./translations";
 
 export const sv: Translations = {
   presets: [{"label":"I morgon","sub":"+1 dag","days":1},{"label":"4 dagar","sub":"om 4 dagar","days":4},{"label":"25 dagar","sub":"om 25 dagar","days":25},{"label":"2 mån","sub":"om 2 månader","months":2},{"label":"4 mån","sub":"om 4 månader","months":4},{"label":"1 år","sub":"om 1 år","years":1}],
@@ -322,7 +321,6 @@ export const sv: Translations = {
   accountFallback: "aktuell användare",
 };
 
-import type { Translations } from "./translations";
 
 export const hu: Translations = {
   presets: [{"label":"Holnap","sub":"+1 nap","days":1},{"label":"4 nap","sub":"4 nap múlva","days":4},{"label":"25 nap","sub":"25 nap múlva","days":25},{"label":"2 hó","sub":"2 hónap múlva","months":2},{"label":"4 hó","sub":"4 hónap múlva","months":4},{"label":"1 év","sub":"1 év múlva","years":1}],

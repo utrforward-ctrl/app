@@ -158,7 +158,6 @@ export const hi: Translations = {
   accountFallback: "मौजूदा उपयोगकर्ता",
 };
 
-import type { Translations } from "./translations";
 
 export const it: Translations = {
   presets: [{"label":"Domani","sub":"+1 giorno","days":1},{"label":"4 giorni","sub":"tra 4 giorni","days":4},{"label":"25 giorni","sub":"tra 25 giorni","days":25},{"label":"2 mesi","sub":"tra 2 mesi","months":2},{"label":"4 mesi","sub":"tra 4 mesi","months":4},{"label":"1 anno","sub":"tra 1 anno","years":1}],
@@ -318,7 +317,6 @@ export const it: Translations = {
   accountFallback: "utente attuale",
 };
 
-import type { Translations } from "./translations";
 
 export const pl: Translations = {
   presets: [{"label":"Jutro","sub":"+1 dzień","days":1},{"label":"4 dni","sub":"za 4 dni","days":4},{"label":"25 dni","sub":"za 25 dni","days":25},{"label":"2 mies.","sub":"za 2 miesiące","months":2},{"label":"4 mies.","sub":"za 4 miesiące","months":4},{"label":"1 rok","sub":"za rok","years":1}],

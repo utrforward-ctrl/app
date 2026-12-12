@@ -163,7 +163,6 @@ export const uk: Translations = {
   accountFallback: "поточний користувач",
 };
 
-import type { Translations } from "./translations";
 
 export const nl: Translations = {
   presets: [{"label":"Morgen","sub":"+1 dag","days":1},{"label":"4 dagen","sub":"over 4 dagen","days":4},{"label":"25 dagen","sub":"over 25 dagen","days":25},{"label":"2 mnd","sub":"over 2 maanden","months":2},{"label":"4 mnd","sub":"over 4 maanden","months":4},{"label":"1 jaar","sub":"over 1 jaar","years":1}],
@@ -323,7 +322,6 @@ export const nl: Translations = {
   accountFallback: "huidige gebruiker",
 };
 
-import type { Translations } from "./translations";
 
 export const ro: Translations = {
   presets: [{"label":"Mâine","sub":"+1 zi","days":1},{"label":"4 zile","sub":"peste 4 zile","days":4},{"label":"25 zile","sub":"peste 25 zile","days":25},{"label":"2 luni","sub":"peste 2 luni","months":2},{"label":"4 luni","sub":"peste 4 luni","months":4},{"label":"1 an","sub":"peste 1 an","years":1}],
