@@ -1,5 +1,13 @@
 import type { AppLanguage } from "./languages";
 
+import { pt, de, fr } from "./translations-extra-1";
+import { ja, tr, ko } from "./translations-extra-2";
+import { hi, it, pl } from "./translations-extra-3";
+import { uk, nl, ro } from "./translations-extra-4";
+import { ar, sh, el } from "./translations-extra-5";
+import { cs, sv, hu } from "./translations-extra-6";
+
+
 export type Translations = {
   // presets
   presets: Array<{ label: string; sub: string; days?: number; months?: number; years?: number }>;
@@ -132,6 +140,30 @@ export type Translations = {
   placeholderBackEdit: string;
   // srs utils
   scheduleLabel: (rememberCount: number) => string;
+  // audio buttons & recorder
+  listenBtn: string;
+  stopBtn: string;
+  recSecondsSuffix: string;
+  // device recovery export
+  recErrNoMenu: string;
+  recDialogTitle: string;
+  recAccountFallback: string;
+  recErrRead: string;
+  recMenuOpened: string;
+  recErrCreate: string;
+  recConfirmText: (accountLabel: string) => string;
+  recConfirmTitle: string;
+  recConfirmSave: string;
+  recHeading: string;
+  recHint: string;
+  recFinding: string;
+  recFindBtn: string;
+  recFoundSummary: (cards: number, days: number, current: number) => string;
+  recSaveBtn: string;
+  // clerk timeout & account fallback
+  clerkTimeoutTitle: string;
+  clerkTimeoutHint: string;
+  accountFallback: string;
 };
 
 const ru: Translations = {
@@ -280,6 +312,27 @@ const ru: Translations = {
   planExpiredTitle: "Пробный период закончился",
   planExpiredText: "Доступ к приложению закрыт. Ваши карточки сохранены ещё 2 месяца и будут доступны после оплаты.",
   audioLimit: "Лимит прослушиваний на сегодня исчерпан. Повторите завтра.",
+  listenBtn: "Слушать",
+  stopBtn: "Стоп",
+  recSecondsSuffix: "с",
+  recErrNoMenu: "Не удалось открыть меню сохранения на этом устройстве. Исходная копия не изменена.",
+  recDialogTitle: "Сохранить копию карточек для восстановления",
+  recAccountFallback: "текущего пользователя",
+  recErrRead: "Не удалось прочитать старую копию. Данные не изменены.",
+  recMenuOpened: "Меню сохранения открыто. Сохраните файл и прикрепите его к чату. Карточки и их состояние пока не изменены.",
+  recErrCreate: "Не удалось создать файл. Карточки не изменены.",
+  recConfirmText: (accountLabel) => `Экспортировать эту старую копию для аккаунта «${accountLabel}»? Подтверждайте, только если карточки ваши. В файле будут старая и текущая копии с этого телефона. Восстановление пока не выполняется.`,
+  recConfirmTitle: "Это ваши карточки?",
+  recConfirmSave: "Да, сохранить копию",
+  recHeading: "ВОССТАНОВЛЕНИЕ С ТЕЛЕФОНА",
+  recHint: "Ищем старую копию карточек, оставшуюся на этом телефоне. Только чтение и сохранение файла — текущие карточки не затрагиваются.",
+  recFinding: "Подождите…",
+  recFindBtn: "Найти старую копию",
+  recFoundSummary: (cards, days, current) => `Найдено карточек: ${cards}. Дней повторений: ${days}.\nТекущая копия на телефоне: ${current} карточек.\nПо этим данным нельзя гарантировать, что копия сделана до сегодняшних изменений.`,
+  recSaveBtn: "Сохранить файл с обеими копиями",
+  clerkTimeoutTitle: "Clerk не загрузился за 10 сек",
+  clerkTimeoutHint: "Проверьте: Native applications включены в Clerk Dashboard?",
+  accountFallback: "текущего пользователя",
 };
 
 const en: Translations = {
@@ -427,6 +480,27 @@ const en: Translations = {
   planExpiredTitle: "Trial period has ended",
   planExpiredText: "Access is locked. Your cards are kept for 2 more months and will be available after payment.",
   audioLimit: "You have reached today's listening limit. Try again tomorrow.",
+  listenBtn: "Listen",
+  stopBtn: "Stop",
+  recSecondsSuffix: "s",
+  recErrNoMenu: "Could not open the save menu on this device. The original copy was not changed.",
+  recDialogTitle: "Save a copy of cards for recovery",
+  recAccountFallback: "current account",
+  recErrRead: "Could not read the old copy. Data was not changed.",
+  recMenuOpened: "The save menu is open. Save the file and attach it to the chat. Cards and their state have not been changed yet.",
+  recErrCreate: "Could not create the file. Cards were not changed.",
+  recConfirmText: (accountLabel) => `Export this old copy for account "${accountLabel}"? Confirm only if the cards are yours. The file will contain the old and current copies from this phone. Recovery is not performed yet.`,
+  recConfirmTitle: "Are these your cards?",
+  recConfirmSave: "Yes, save the copy",
+  recHeading: "RECOVERY FROM PHONE",
+  recHint: "We look for an old copy left on this phone. Read-only and file saving — current cards are not touched.",
+  recFinding: "Please wait…",
+  recFindBtn: "Find the old copy",
+  recFoundSummary: (cards, days, current) => `Cards found: ${cards}. Repetition days: ${days}.\nCurrent copy on the phone: ${current} cards.\nThis data alone cannot guarantee the copy predates today's changes.`,
+  recSaveBtn: "Save file with both copies",
+  clerkTimeoutTitle: "Clerk didn't load in 10 sec",
+  clerkTimeoutHint: "Check: are Native applications enabled in Clerk Dashboard?",
+  accountFallback: "current user",
 };
 
 const es: Translations = {
@@ -575,12 +649,30 @@ const es: Translations = {
   planExpiredTitle: "El período de prueba ha terminado",
   planExpiredText: "El acceso está bloqueado. Tus tarjetas se guardarán 2 meses más y estarán disponibles tras el pago.",
   audioLimit: "Has alcanzado el límite de escuchas de hoy. Inténtalo de nuevo mañana.",
+  listenBtn: "Escuchar",
+  stopBtn: "Stop",
+  recSecondsSuffix: "s",
+  recErrNoMenu: "No se pudo abrir el menú de guardado en este dispositivo. La copia original no se ha modificado.",
+  recDialogTitle: "Guardar copia de tarjetas para recuperación",
+  recAccountFallback: "cuenta actual",
+  recErrRead: "No se pudo leer la copia antigua. Los datos no se han modificado.",
+  recMenuOpened: "El menú de guardado está abierto. Guarda el archivo y adjúntalo al chat. Las tarjetas y su estado aún no se han modificado.",
+  recErrCreate: "No se pudo crear el archivo. Las tarjetas no se han modificado.",
+  recConfirmText: (accountLabel) => `¿Exportar esta copia antigua para la cuenta «${accountLabel}»? Confirma solo si las tarjetas son tuyas. El archivo contendrá las copias antigua y actual de este teléfono. La recuperación aún no se realiza.`,
+  recConfirmTitle: "¿Son tus tarjetas?",
+  recConfirmSave: "Sí, guardar la copia",
+  recHeading: "RECUPERACIÓN DESDE EL TELÉFONO",
+  recHint: "Buscamos una copia antigua que quedó en este teléfono. Solo lectura y guardado de archivo — las tarjetas actuales no se tocan.",
+  recFinding: "Espera…",
+  recFindBtn: "Buscar la copia antigua",
+  recFoundSummary: (cards, days, current) => `Tarjetas encontradas: ${cards}. Días de repaso: ${days}.\nCopia actual en el teléfono: ${current} tarjetas.\nEstos datos por sí solos no garantizan que la copia sea anterior a los cambios de hoy.`,
+  recSaveBtn: "Guardar archivo con ambas copias",
+  clerkTimeoutTitle: "Clerk no cargó en 10 seg",
+  clerkTimeoutHint: "Comprueba: ¿están habilitadas Native applications en Clerk Dashboard?",
+  accountFallback: "usuario actual",
 };
 
-// Языки без собственных переводов (тексты добавим позже) показывают английский.
 export const translations: Record<AppLanguage, Translations> = {
   ru, en, es,
-  pt: en, de: en, fr: en, ja: en, tr: en, ko: en, hi: en, it: en,
-  pl: en, uk: en, nl: en, ro: en, ar: en, sh: en, el: en, cs: en,
-  sv: en, hu: en,
+  pt, de, fr, ja, tr, ko, hi, it, pl, uk, nl, ro, ar, sh, el, cs, sv, hu,
 };
