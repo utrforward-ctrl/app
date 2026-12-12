@@ -45,11 +45,11 @@ export default function Session() {
   const { mirrorMode, setMirrorMode } = useSettings();
   const mirrorUsedRef = useRef(false);
   const [blockedToast, setBlockedToast] = useState(false);
-  const blockedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showBlocked = useCallback(() => {
     setBlockedToast(true);
-    if (blockedTimer.current) clearTimeout(blockedTimer.current);
-    blockedTimer.current = setTimeout(() => setBlockedToast(false), 3000);
+  }, []);
+  const hideBlocked = useCallback(() => {
+    setBlockedToast(false);
   }, []);
 
   const [index, setIndex] = useState(0);
@@ -121,6 +121,7 @@ export default function Session() {
   }
 
   const goNext = () => {
+    hideBlocked();
     Keyboard.dismiss();
     setEditingCardId(null);
     if (index + 1 >= idList.length) {
@@ -152,6 +153,7 @@ export default function Session() {
   };
 
   const handleManualMode = () => {
+    hideBlocked();
     if (!flipped) setFlipped(true);
     setManualMode(true);
   };
@@ -172,6 +174,7 @@ export default function Session() {
   };
 
   const handleDelete = () => {
+    hideBlocked();
     const doDelete = () => { deleteCard(card.id); goNext(); };
     if (Platform.OS === "web") {
       if (confirm(t.deleteCardConfirm)) doDelete();
@@ -228,7 +231,7 @@ export default function Session() {
     if (isNewFlow && !flipped) {
       return (
         <Pressable
-          onPress={() => setFlipped(true)}
+          onPress={() => { hideBlocked(); setFlipped(true); }}
           style={({ pressed }) => [styles.singleBtn, { backgroundColor: c.primary, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
         >
           <Text style={[styles.singleBtnText, { color: c.primaryForeground }]}>{t.nextAnswer}</Text>
@@ -294,6 +297,7 @@ export default function Session() {
         <View style={styles.viewedRow}>
           <Pressable
             onPress={() => {
+              hideBlocked();
               Keyboard.dismiss();
               setEditingCardId(null);
               setIndex(i => Math.max(0, i - 1));
@@ -324,7 +328,7 @@ export default function Session() {
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + webPad + 4, backgroundColor: c.background, borderBottomColor: c.border }]}>
         <Pressable
           testID="session-back"
-          onPress={() => editing ? finishEditing() : router.replace("/")}
+          onPress={() => { hideBlocked(); editing ? finishEditing() : router.replace("/"); }}
           hitSlop={10}
           style={[styles.headerBtn, { backgroundColor: c.muted }]}
         >
@@ -335,7 +339,7 @@ export default function Session() {
           <Text style={[styles.headerSub, { color: c.mutedForeground }]}>{index + 1} / {idList.length}</Text>
           <Pressable
             testID="session-mode-badge"
-            onPress={() => setMirrorMode(!mirrorMode)}
+            onPress={() => { hideBlocked(); setMirrorMode(!mirrorMode); }}
             onLongPress={() => Alert.alert(t.sectionMode, t.mirrorBadgeHint)}
             hitSlop={6}
             style={[styles.modeBadge, { backgroundColor: mirrorMode ? c.primary + "22" : c.muted, borderColor: mirrorMode ? c.primary + "55" : c.border }]}
@@ -367,7 +371,7 @@ export default function Session() {
             reviewAt={card.reviewAt}
             createdAt={card.createdAt}
             flipped={flipped}
-            onFlip={setFlipped}
+            onFlip={(next) => { hideBlocked(); setFlipped(next); }}
             isNew={isNewFlow}
             showSchedule={manualMode}
             mirror={mirrorMode}
