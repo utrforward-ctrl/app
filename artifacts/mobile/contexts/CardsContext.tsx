@@ -73,7 +73,14 @@ async function confirmLegacyRecovery(accountLabel: string): Promise<boolean> {
 }
 
 async function authHeaders(userId: string): Promise<Record<string, string>> {
-  const token = _authTokenGetter ? await _authTokenGetter() : null;
+  // getToken() может зависнуть (например, при переходе приложения в фон).
+  // Не ждём вечно: через 10 секунд считаем токен недоступным и попробуем в следующем цикле.
+  const token = _authTokenGetter
+    ? await Promise.race([
+        _authTokenGetter(),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), 10000)),
+      ])
+    : null;
   if (!userId || !token) throw new Error("Card sync requires an authenticated account");
   return { Authorization: `Bearer ${token}`, "X-Client-User-Id": userId };
 }
@@ -171,7 +178,7 @@ function logReviewEvent(event: ReviewEvent, userId: string): void {
 async function fetchCards(userId: string, rev: number | null = null): Promise<{ data: RemoteData | null; plan: PlanInfo | null; blocked: boolean; unchanged: boolean; rev: number | null }> {
   const headers = await authHeaders(userId);
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
   try {
     const url = `${getApiBase()}/cards${rev != null ? "?rev=" + rev : ""}`;
     const res = await fetch(url, {
@@ -244,7 +251,7 @@ async function pushCards(cards: Card[], reviewedDays: string[], deletedIds: stri
   if (baseRev == null) return { ok: false, rev: null, conflict: true };
   const headers = await authHeaders(userId);
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
   try {
     const raw = JSON.stringify(cards) + "\n@@UCHEBNOE@@\n" + JSON.stringify({ reviewedDays, deletedIds });
     const res = await fetch(`${getApiBase()}/cards`, {
@@ -287,7 +294,8 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
   const deletedRef = useRef<string[]>([]);
   const active = useRef(true);
   const revision = useRef(0);
-  const syncing = useRef(false);
+  // 0 = цикл свободен; иначе = время старта текущего цикла (страж-пёс от зависаний).
+  const syncing = useRef(0);
   const lastRevRef = useRef<number | null>(null);
   const localKey = userKey(LOCAL_KEY, userId);
   const daysKey = userKey(DAYS_KEY, userId);
@@ -384,11 +392,12 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
         daysRef.current = new Set(mergedDays);
         deletedRef.current = allDeleted;
 
-        await Promise.all([
+        // Локальная копия — просто кэш; не даём её записи заблокировать синхронизацию.
+        void Promise.all([
           AsyncStorage.setItem(localKey, JSON.stringify(merged)),
           AsyncStorage.setItem(daysKey, JSON.stringify(mergedDays)),
           AsyncStorage.setItem(deletedKey, JSON.stringify(allDeleted)),
-        ]);
+        ]).catch(() => {});
 
         const needsPush = !sameSnapshots(snapshot, remoteSnapshot);
         if (needsPush) {
@@ -434,8 +443,13 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
   useEffect(() => {
     if (!userId || !ready) return;
     const poll = async () => {
-      if (!active.current || syncing.current || syncTimer.current) return;
-      syncing.current = true;
+      if (!active.current || syncTimer.current) return;
+      // Страж-пёс: если предыдущий цикл завис (например, на зависшем запросе при
+      // переходе приложения в фон), через 45 секунд забираем слот себе —
+      // синхронизация больше не умирает молча до перезапуска приложения.
+      if (syncing.current !== 0 && Date.now() - syncing.current < 45000) return;
+      const startedAt = Date.now();
+      syncing.current = startedAt;
       try {
         // 1) сначала получаем состояние сервера (лёгкий опрос по ревизии)
         const remoteFetch = await fetchCards(userId, lastRevRef.current);
@@ -461,11 +475,12 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
           deletedRef.current = allDeleted;
           setDeletedIds(allDeleted);
           setReviewedDays(new Set(mergedDays));
-          await Promise.all([
+          // Локальная копия — просто кэш; не даём её записи заблокировать цикл.
+          void Promise.all([
             AsyncStorage.setItem(localKey, JSON.stringify(merged)),
             AsyncStorage.setItem(daysKey, JSON.stringify(mergedDays)),
             AsyncStorage.setItem(deletedKey, JSON.stringify(allDeleted)),
-          ]);
+          ]).catch(() => {});
           if (!sameSnapshots(snapshot, remoteSnapshot)) pendingWrite.current = true;
         }
         // 2) затем отправляем свои изменения, если есть
@@ -487,7 +502,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
           console.warn("Синхронизация карточек отложена до восстановления соединения");
         }
       } finally {
-        syncing.current = false;
+        if (syncing.current === startedAt) syncing.current = 0;
       }
     };
 
