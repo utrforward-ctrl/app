@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "
 
 import { Icon } from "@/components/Icon";
 import { useColors } from "@/hooks/useColors";
+import { useTranslations } from "@/hooks/useTranslations";
 import { getApiBase } from "@/utils/api";
 
 const MAX_SECONDS = 60;
@@ -31,6 +32,7 @@ type Props = {
 
 export function AudioRecorder({ onRecorded, disabled = false }: Props) {
   const c = useColors();
+  const t = useTranslations();
   const [state, setState] = useState<"idle" | "recording" | "uploading">("idle");
   const [seconds, setSeconds] = useState(0);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -135,7 +137,7 @@ export function AudioRecorder({ onRecorded, disabled = false }: Props) {
       ) : isRecording ? (
         <View style={styles.row}>
           <Icon name="square" size={11} color="#ef4444" />
-          <Text style={[styles.label, { color: "#ef4444" }]}>{remaining}с</Text>
+          <Text style={[styles.label, { color: "#ef4444" }]}>{remaining}{t.recSecondsSuffix}</Text>
         </View>
       ) : (
         <Icon name="mic" size={15} color={c.mutedForeground} />

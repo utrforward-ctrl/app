@@ -294,7 +294,7 @@ export function EditableText({
                   fontFamily: "Inter_400Regular",
                 }}
               >
-                {playing ? " ⏹ Стоп " : " ▶ Слушать "}
+                {playing ? ` ⏹ ${t.stopBtn} ` : ` ▶ ${t.listenBtn} `}
               </Text>
             );
           }
