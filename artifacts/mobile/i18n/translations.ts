@@ -169,12 +169,6 @@ export type Translations = {
 import { ru } from "./translations-ru";
 import { en } from "./translations-en";
 import { es } from "./translations-es";
-import { pt, de, fr } from "./translations-extra-1";
-import { ja, tr, ko } from "./translations-extra-2";
-import { hi, it, pl } from "./translations-extra-3";
-import { uk, nl, ro } from "./translations-extra-4";
-import { ar, sh, el } from "./translations-extra-5";
-import { cs, sv, hu } from "./translations-extra-6";
 
 export const translations: Record<AppLanguage, Translations> = {
   ru, en, es,
