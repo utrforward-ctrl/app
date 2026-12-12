@@ -317,7 +317,7 @@ const ru: Translations = {
   recSecondsSuffix: "с",
   recErrNoMenu: "Не удалось открыть меню сохранения на этом устройстве. Исходная копия не изменена.",
   recDialogTitle: "Сохранить копию карточек для восстановления",
-  recAccountFallback: "текущего пользователя",
+  recAccountFallback: "текущий аккаунт",
   recErrRead: "Не удалось прочитать старую копию. Данные не изменены.",
   recMenuOpened: "Меню сохранения открыто. Сохраните файл и прикрепите его к чату. Карточки и их состояние пока не изменены.",
   recErrCreate: "Не удалось создать файл. Карточки не изменены.",
@@ -668,11 +668,5 @@ const es: Translations = {
   recFoundSummary: (cards, days, current) => `Tarjetas encontradas: ${cards}. Días de repaso: ${days}.\nCopia actual en el teléfono: ${current} tarjetas.\nEstos datos por sí solos no garantizan que la copia sea anterior a los cambios de hoy.`,
   recSaveBtn: "Guardar archivo con ambas copias",
   clerkTimeoutTitle: "Clerk no cargó en 10 seg",
-  clerkTimeoutHint: "Comprueba: ¿están habilitadas Native applications en Clerk Dashboard?",
-  accountFallback: "usuario actual",
-};
-
-export const translations: Record<AppLanguage, Translations> = {
-  ru, en, es,
-  pt, de, fr, ja, tr, ko, hi, it, pl, uk, nl, ro, ar, sh, el, cs, sv, hu,
-};
+  clerkTimeoutHint: "Comprueba: ¿están habilitadas Native 
+...[truncated]

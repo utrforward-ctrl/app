@@ -72,12 +72,13 @@ function AuthNavigationGuard() {
 function AccountCardsProvider({ children }: { children: React.ReactNode }) {
   const { isLoaded, userId, getToken } = useAuth();
   const { user, isLoaded: userLoaded } = useUser();
+  const t = useTranslations();
   // Install the token source before card synchronization mounts.
   setAuthTokenGetter(() => getToken());
   if (!isLoaded || (userId && !userLoaded)) return <ActivityIndicator />;
   return (
     <CardsProvider key={userId ?? "signed-out"} userId={userId ?? undefined}
-      accountLabel={user?.primaryEmailAddress?.emailAddress ?? "текущего пользователя"}>
+      accountLabel={user?.primaryEmailAddress?.emailAddress ?? t.accountFallback}>
       {children}
     </CardsProvider>
   );
@@ -107,6 +108,7 @@ function RootLayoutNav() {
   const { isLoaded } = useAuth();
   const [waited, setWaited] = useState(false);
   const [, forceRender] = useState(0);
+  const t = useTranslations();
 
   // Track if Clerk has ever successfully loaded — module-level so it survives remounts
   useEffect(() => {
@@ -140,7 +142,7 @@ function RootLayoutNav() {
       return (
         <ScrollView style={{ flex: 1, backgroundColor: "#0f1419" }} contentContainerStyle={{ padding: 20, paddingTop: 60 }}>
           <Text style={{ color: "#ff4444", fontSize: 18, fontWeight: "bold", marginBottom: 12 }}>
-            Clerk не загрузился за 10 сек
+            {t.clerkTimeoutTitle}
           </Text>
           <Text style={{ color: "#aaa", fontSize: 13, marginBottom: 8 }}>
             publishableKey: {publishableKey ? publishableKey.slice(0, 30) + "..." : "MISSING!"}
@@ -152,7 +154,7 @@ function RootLayoutNav() {
             platform: {Platform.OS}
           </Text>
           <Text style={{ color: "#777", fontSize: 11 }}>
-            Проверь: Native applications включены в Clerk Dashboard?
+            {t.clerkTimeoutHint}
             {"\n"}https://dashboard.clerk.com → Configure → Native applications
           </Text>
         </ScrollView>
