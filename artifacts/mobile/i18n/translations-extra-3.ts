@@ -163,6 +163,7 @@ export const hi: Translations = {
   modeMirror: "मिरर",
   mirrorReadonlyHint: "इस मोड में कार्ड का डेटा बदला नहीं जा सकता। सामान्य मोड पर जाएँ।",
   mirrorBadgeHint: "इस मोड में «याद है» और «भूल गया» बटन कार्ड की अगली दोहराव तारीख़ नहीं बदलते।",
+  rememberRepeatHint: "एक ही सत्र में दोबारा दबाने पर बटन प्रगति नहीं बदलता।",
 };
 
 
@@ -329,6 +330,7 @@ export const it: Translations = {
   modeMirror: "Specchio",
   mirrorReadonlyHint: "In questa modalità non è possibile modificare i dati della scheda. Passa alla modalità normale.",
   mirrorBadgeHint: "In questa modalità, i pulsanti «Lo so» e «Non lo so» non modificano la data della prossima ripassata della scheda.",
+  rememberRepeatHint: "Il pulsante non modifica i progressi quando viene premuto di nuovo nella stessa sessione.",
 };
 
 
@@ -495,4 +497,5 @@ export const pl: Translations = {
   modeMirror: "Lustro",
   mirrorReadonlyHint: "W tym trybie nie można zmieniać danych karty. Przełącz się na tryb zwykły.",
   mirrorBadgeHint: "W tym trybie przyciski «Pamiętam» i «Nie pamiętam» nie zmieniają daty następnej powtórki karty.",
+  rememberRepeatHint: "Przycisk nie zmienia postępu po ponownym naciśnięciu w tej samej sesji.",
 };

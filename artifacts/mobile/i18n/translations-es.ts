@@ -174,4 +174,5 @@ export const es: Translations = {
   modeMirror: "Espejo",
   mirrorReadonlyHint: "En este modo no se pueden modificar los datos de la tarjeta. Cambia al modo normal.",
   mirrorBadgeHint: "En este modo, los botones «Recuerdo» y «Olvidé» no cambian la fecha del próximo repaso de la tarjeta.",
+  rememberRepeatHint: "El botón no cambia el progreso al pulsarlo de nuevo en la misma sesión.",
 };

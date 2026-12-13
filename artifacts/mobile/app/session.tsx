@@ -33,10 +33,12 @@ export default function Session() {
     isBrowse?: string;
   }>();
 
-  const idList = useMemo(
+  const idListParam = useMemo(
     () => (params.ids ?? "").split(",").filter(Boolean),
     [params.ids],
   );
+  // Очередь сессии — состояние: «Не помню» переносит карточку в конец очереди.
+  const [idList, setIdList] = useState<string[]>(() => idListParam);
   const label = params.label ?? t.sessionDefault;
   const isNewFlow = params.isNew === "1";
   const isBrowseMode = params.isBrowse === "1";
@@ -44,12 +46,18 @@ export default function Session() {
   const { cards, updateCard, deleteCard, recordReviewDay } = useCards();
   const { mirrorMode, setMirrorMode } = useSettings();
   const mirrorUsedRef = useRef(false);
+  // «Помню» учитывается один раз за сессию; «Не помню» возвращает карточку в конец сессии (тоже один раз).
+  const rememberedRef = useRef<Set<string>>(new Set());
+  const requeuedRef = useRef<Set<string>>(new Set());
   const [blockedToast, setBlockedToast] = useState(false);
+  const [repeatToast, setRepeatToast] = useState(false);
   const showBlocked = useCallback(() => {
     setBlockedToast(true);
+    setRepeatToast(false);
   }, []);
   const hideBlocked = useCallback(() => {
     setBlockedToast(false);
+    setRepeatToast(false);
   }, []);
 
   const [index, setIndex] = useState(0);
@@ -137,6 +145,13 @@ export default function Session() {
   };
 
   const handleRemember = () => {
+    if (rememberedRef.current.has(card.id)) {
+      // Повторное «Помню» в той же сессии прогресс не меняет.
+      setRepeatToast(true);
+      setBlockedToast(false);
+      return;
+    }
+    rememberedRef.current.add(card.id);
     if (mirrorMode) mirrorUsedRef.current = true;
     if (!isBrowseMode && !mirrorMode) { updateCard(card.id, applyRemember(card)); recordReviewDay(); }
     setSessionStats(s => ({ ...s, remember: s.remember + 1 }));
@@ -149,6 +164,13 @@ export default function Session() {
     if (!isBrowseMode && !mirrorMode) { updateCard(card.id, applyForget(card)); recordReviewDay(); }
     setSessionStats(s => ({ ...s, forget: s.forget + 1 }));
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    if (!isBrowseMode && !mirrorMode && !isNewFlow && !requeuedRef.current.has(card.id)) {
+      // «Не помню»: карточка переносится в конец этой же сессии и показывается в конце (один раз за сессию).
+      requeuedRef.current.add(card.id);
+      setIdList(q => [...q, card.id]);
+      setIndex(i => i + 1);
+      return;
+    }
     goNext();
   };
 
@@ -392,6 +414,11 @@ export default function Session() {
       {blockedToast ? (
         <View style={[styles.blockedToast, { bottom: insets.bottom + 120, backgroundColor: c.card, borderColor: "#d97706" }]} pointerEvents="none">
           <Text style={[styles.blockedToastText, { color: "#d97706" }]}>{t.mirrorReadonlyHint}</Text>
+        </View>
+      ) : null}
+      {repeatToast ? (
+        <View style={[styles.blockedToast, { bottom: insets.bottom + 120, backgroundColor: c.card, borderColor: c.primary }]} pointerEvents="none">
+          <Text style={[styles.blockedToastText, { color: c.foreground }]}>{t.rememberRepeatHint}</Text>
         </View>
       ) : null}
     </View>

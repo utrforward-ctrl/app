@@ -163,6 +163,7 @@ export const ar: Translations = {
   modeMirror: "مرآة",
   mirrorReadonlyHint: "لا يمكن تعديل بيانات البطاقة في هذا الوضع. بدّل إلى الوضع العادي.",
   mirrorBadgeHint: "في هذا الوضع، لا يغيّر زرا «أذكر» و«نسيت» تاريخ المراجعة التالية للبطاقة.",
+  rememberRepeatHint: "لا يغيّر الزر التقدم عند الضغط عليه مجددًا في نفس الجلسة.",
 };
 
 
@@ -329,6 +330,7 @@ export const sh: Translations = {
   modeMirror: "Ogledalo",
   mirrorReadonlyHint: "U ovom režimu ne možete menjati podatke kartice. Prebacite se na uobičajeni režim.",
   mirrorBadgeHint: "U ovom režimu, dugmad «Znam» i «Ne znam» ne menjaju datum sledećeg ponavljanja kartice.",
+  rememberRepeatHint: "Dugme ne menja napredak kada se ponovo pritisne u istoj sesiji.",
 };
 
 
@@ -495,4 +497,5 @@ export const el: Translations = {
   modeMirror: "Καθρέφτης",
   mirrorReadonlyHint: "Σε αυτή τη λειτουργία δεν μπορείτε να αλλάξετε τα δεδομένα της κάρτας. Εναλλαξτέ στην κανονική λειτουργία.",
   mirrorBadgeHint: "Σε αυτή τη λειτουργία, τα κουμπιά «Το θυμάμαι» και «Δεν το θυμάμαι» δεν αλλάζουν την ημερομηνία της επόμενης επανάληψης της κάρτας.",
+  rememberRepeatHint: "Το κουμπί δεν αλλάζει την πρόοδο όταν πατιέται ξανά στην ίδια συνεδρία.",
 };

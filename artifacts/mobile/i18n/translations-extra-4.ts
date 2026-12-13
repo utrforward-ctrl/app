@@ -168,6 +168,7 @@ export const uk: Translations = {
   modeMirror: "Дзеркало",
   mirrorReadonlyHint: "У цьому режимі не можна вносити дані в картку. Перейдіть у звичайний режим.",
   mirrorBadgeHint: "У цьому режимі кнопки «Пам'ятаю» і «Забув» не змінюють дату наступного показу картки.",
+  rememberRepeatHint: "Кнопка не змінює прогрес при повторному натисканні в одній сесії.",
 };
 
 
@@ -334,6 +335,7 @@ export const nl: Translations = {
   modeMirror: "Spiegel",
   mirrorReadonlyHint: "In deze modus kun je kaartgegevens niet bewerken. Schakel over naar de normale modus.",
   mirrorBadgeHint: "In deze modus veranderen de knoppen «Weet ik» en «Weet ik niet» de datum van de volgende herhaling van de kaart niet.",
+  rememberRepeatHint: "De knop verandert de voortgang niet als je hem in dezelfde sessie opnieuw indrukt.",
 };
 
 
@@ -500,4 +502,5 @@ export const ro: Translations = {
   modeMirror: "Oglindă",
   mirrorReadonlyHint: "În acest mod nu se pot modifica datele cardului. Treci la modul normal.",
   mirrorBadgeHint: "În acest mod, butoanele «Știu» și «Nu știu» nu schimbă data următoarei repetări a cardului.",
+  rememberRepeatHint: "Butonul nu modifică progresul când este apăsat din nou în aceeași sesiune.",
 };

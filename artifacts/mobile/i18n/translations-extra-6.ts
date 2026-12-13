@@ -167,6 +167,7 @@ export const cs: Translations = {
   modeMirror: "Zrcadlo",
   mirrorReadonlyHint: "V tomto režimu nelze upravovat data karty. Přepněte do normálního režimu.",
   mirrorBadgeHint: "V tomto režimu tlačítka «Vím» a «Nevím» nemění datum dalšího opakování karty.",
+  rememberRepeatHint: "Tlačítko při opakovaném stisknutí ve stejné relaci průběh nemění.",
 };
 
 
@@ -333,6 +334,7 @@ export const sv: Translations = {
   modeMirror: "Spegel",
   mirrorReadonlyHint: "I det här läget kan du inte ändra kortdata. Växla till normalläget.",
   mirrorBadgeHint: "I det här läget ändrar knapparna «Jag minns» och «Jag glömmer» inte kortets nästa repetitionsdatum.",
+  rememberRepeatHint: "Knappen ändrar inte framstegen när den trycks igen i samma session.",
 };
 
 
@@ -499,4 +501,5 @@ export const hu: Translations = {
   modeMirror: "Tükör",
   mirrorReadonlyHint: "Ebben az módban nem módosíthatók a kártya adatai. Váltson normál módra.",
   mirrorBadgeHint: "Ebben a módban a «Tudom» és a «Nem tudom» gombok nem változtatják meg a kártya következő ismétlésének dátumát.",
+  rememberRepeatHint: "A gomb nem módosítja a haladást, ha ugyanabban a munkamenetben újra megnyom¡.",
 };

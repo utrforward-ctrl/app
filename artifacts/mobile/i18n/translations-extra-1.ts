@@ -163,6 +163,7 @@ export const pt: Translations = {
   modeMirror: "Espelho",
   mirrorReadonlyHint: "Neste modo não é possível editar os dados do cartão. Mude para o modo normal.",
   mirrorBadgeHint: "Neste modo, os botões «Lembrei» e «Esqueci» não alteram a data da próxima revisão do cartão.",
+  rememberRepeatHint: "O botão não altera o progresso ao ser pressionado novamente na mesma sessão.",
 };
 
 
@@ -329,6 +330,7 @@ export const de: Translations = {
   modeMirror: "Spiegel",
   mirrorReadonlyHint: "In diesem Modus können Kartendaten nicht bearbeitet werden. Wechsle in den normalen Modus.",
   mirrorBadgeHint: "In diesem Modus ändern die Schaltflächen «Gewusst» und «Vergessen» das Datum der nächsten Wiederholung der Karte nicht.",
+  rememberRepeatHint: "Die Schaltfläche ändert den Fortschritt bei erneutem Drücken in derselben Sitzung nicht.",
 };
 
 
@@ -495,4 +497,5 @@ export const fr: Translations = {
   modeMirror: "Miroir",
   mirrorReadonlyHint: "Dans ce mode, impossible de modifier les données de la carte. Passe en mode normal.",
   mirrorBadgeHint: "Dans ce mode, les boutons « Su » et « Oublié » ne modifient pas la date du prochain examen de la carte.",
+  rememberRepeatHint: "Le bouton ne modifie pas la progression lorsqugil est pressé à nouveau dans la même session.",
 };

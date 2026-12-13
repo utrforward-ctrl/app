@@ -108,6 +108,7 @@ export type Translations = {
   modeMirror: string;
   mirrorReadonlyHint: string;
   mirrorBadgeHint: string;
+  rememberRepeatHint: string;
   sectionLanguage: string;
   language: string;
   langRu: string;

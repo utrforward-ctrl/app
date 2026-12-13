@@ -163,6 +163,7 @@ export const ja: Translations = {
   modeMirror: "ミラー",
   mirrorReadonlyHint: "このモードではカードの内容を編集できません。通常モードに切り替えてください。",
   mirrorBadgeHint: "このモードでは、「覚えた」と「忘れた」ボタンはカードの次回復習日を変更しません。",
+  rememberRepeatHint: "同じセッションで再度押しても、ボタンは進捗を変更しません。",
 };
 
 
@@ -329,6 +330,7 @@ export const tr: Translations = {
   modeMirror: "Ayna",
   mirrorReadonlyHint: "Bu modda kart verileri değiştirilemez. Normal moda geçin.",
   mirrorBadgeHint: "Bu modda «Biliyorum» ve «Bilmiyorum» düğmeleri kartın bir sonraki tekrar tarihini değiştirmez.",
+  rememberRepeatHint: "Düğme, aynı oturumda tekrar basıldığında ilerlemeyi değiştirmez.",
 };
 
 
@@ -495,4 +497,5 @@ export const ko: Translations = {
   modeMirror: "미러",
   mirrorReadonlyHint: "이 모드에서는 카드 내용을 편집할 수 없습니다. 일반 모드로 전환하세요.",
   mirrorBadgeHint: "이 모드에서는 '기억했어요'와 '모르겠어요' 버튼이 카드의 다음 복습 날짜를 변경하지 않습니다.",
+  rememberRepeatHint: "같은 세션에서 다시 눌러도 버튼은 진행률을 변경하지 않습니다.",
 };
