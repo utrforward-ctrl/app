@@ -1,9 +1,12 @@
 import { getApiBase } from "./api";
 
-const SERVER_AUDIO_RE = /\/api\/audio\/[a-f0-9]+\.(?:mp3|ogg|wav|m4a|aac|webm|opus)/g;
+// Совпадает с сайтом (LinkifiedText.extractAudioUrls): ловим и внешние
+// http(s)-ссылки, и /api/audio/..., затем оставляем только аудио-расширения.
+const URL_RE = /(?:https?:\/\/[^\s]+|\/api\/audio\/[a-f0-9]+\.(?:mp3|ogg|wav|m4a|aac|webm|opus))/g;
+const AUDIO_EXT_RE = /\.(?:mp3|ogg|wav|m4a|aac|webm|opus)(?:\?[^\s]*)?$/i;
 
 export function extractServerAudioUrls(text: string): string[] {
-  return text.match(SERVER_AUDIO_RE) ?? [];
+  return (text.match(URL_RE) ?? []).filter((u) => AUDIO_EXT_RE.test(u));
 }
 
 export function isAudioCard(card: { front: string; back: string }): boolean {

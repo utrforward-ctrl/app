@@ -1,7 +1,5 @@
-import { DeckButton } from "@/components/DeckButton";
 import { Icon } from "@/components/Icon";
 import { DeviceRecoveryExport } from "@/components/DeviceRecoveryExport";
-import { useCards } from "@/contexts/CardsContext";
 import { type AppLanguage, type ThemeOverride, useSettings } from "@/contexts/SettingsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
@@ -60,7 +58,6 @@ export default function SettingsScreen() {
   const t = useTranslations();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { cards } = useCards();
   const { themeOverride, setThemeOverride, language, setLanguage, mirrorMode, setMirrorMode } = useSettings();
   const clerk = useClerk();
 
@@ -85,7 +82,6 @@ export default function SettingsScreen() {
     ]);
   };
 
-  const allIds = [...cards].sort((a, b) => b.createdAt - a.createdAt).map((card) => card.id);
   const webPad = Platform.OS === "web" ? 67 : 0;
 
   const themeOptions: SegmentOption<ThemeOverride>[] = [
@@ -114,6 +110,19 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}>
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: c.mutedForeground }]}>{t.sectionLanguage}</Text>
+          <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: c.search + "22" }]}>
+                <Icon name="tag" size={18} color={c.search} />
+              </View>
+              <Text style={[styles.rowLabel, { color: c.foreground }]}>{t.language}</Text>
+            </View>
+            <LanguagePicker language={language} setLanguage={setLanguage} />
+          </View>
+        </View>
+
         <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: c.mutedForeground }]}>{t.sectionAppearance}</Text>
           <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
@@ -144,34 +153,6 @@ export default function SettingsScreen() {
             />
           </View>
           <Text style={[styles.modeDesc, { color: c.mutedForeground }]}>{t.modeDesc}</Text>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: c.mutedForeground }]}>{t.sectionLanguage}</Text>
-          <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
-            <View style={styles.rowLeft}>
-              <View style={[styles.rowIcon, { backgroundColor: c.search + "22" }]}>
-                <Icon name="tag" size={18} color={c.search} />
-              </View>
-              <Text style={[styles.rowLabel, { color: c.foreground }]}>{t.language}</Text>
-            </View>
-            <LanguagePicker language={language} setLanguage={setLanguage} />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: c.mutedForeground }]}>{t.sectionCards}</Text>
-          <DeckButton
-            title={t.allCards}
-            subtitle={allIds.length ? t.allCardsSub : t.noCards}
-            count={allIds.length}
-            icon="layers"
-            accent={c.all}
-            disabled={allIds.length === 0}
-            onPress={() =>
-              router.push({ pathname: "/session", params: { ids: allIds.join(","), label: t.allCards } })
-            }
-          />
         </View>
 
         <DeviceRecoveryExport />
