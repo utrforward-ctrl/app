@@ -236,6 +236,7 @@ export default function RootLayout() {
         publishableKey={publishableKey}
         tokenCache={tokenCache}
         proxyUrl={proxyUrl}
+        appearance={{ options: { unsafe_disableDevelopmentModeWarnings: true } }}
       >
         <SafeAreaProvider>
           <ErrorBoundary>
