@@ -36,6 +36,7 @@ import { CardsProvider, setAuthTokenGetter, useCards } from "@/contexts/CardsCon
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { useTranslations } from "@/hooks/useTranslations";
 import { reportStartup } from "@/utils/startup";
+import { useOverdueDemotion } from "@/hooks/useOverdueDemotion";
 
 if (Platform.OS === "web" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => {
@@ -69,6 +70,12 @@ function AuthNavigationGuard() {
   return null;
 }
 
+// Разовая демотация просроченных карточек при загрузке (см. hooks/useOverdueDemotion).
+function OverdueDemotionPass() {
+  useOverdueDemotion();
+  return null;
+}
+
 function AccountCardsProvider({ children }: { children: React.ReactNode }) {
   const { isLoaded, userId, getToken } = useAuth();
   const { user, isLoaded: userLoaded } = useUser();
@@ -79,6 +86,7 @@ function AccountCardsProvider({ children }: { children: React.ReactNode }) {
   return (
     <CardsProvider key={userId ?? "signed-out"} userId={userId ?? undefined}
       accountLabel={user?.primaryEmailAddress?.emailAddress ?? t.accountFallback}>
+      <OverdueDemotionPass />
       {children}
     </CardsProvider>
   );
