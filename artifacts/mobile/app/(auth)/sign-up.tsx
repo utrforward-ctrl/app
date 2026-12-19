@@ -191,6 +191,12 @@ export default function SignUpScreen() {
               >
                 <Text style={styles.link}>Отправить код повторно</Text>
               </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => { setPendingVerification(false); setCode(""); setSubmitError(null); }}
+                style={styles.resendBtn}
+              >
+                <Text style={styles.link}>Изменить email</Text>
+              </TouchableOpacity>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -338,7 +344,7 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#0f1419", fontSize: 15, fontWeight: "700" },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 8 },
+  footer: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", marginTop: 8 },
   footerText: { color: "#94a3b8", fontSize: 14 },
   link: { color: "#5eead4", fontSize: 14, fontWeight: "600" },
   resendBtn: { alignItems: "center", paddingVertical: 8 },

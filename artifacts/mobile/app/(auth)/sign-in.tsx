@@ -46,6 +46,9 @@ export default function SignInScreen() {
   const [pendingSecondFactor, setPendingSecondFactor] = useState(false);
   // true = email_code is the first factor (no password on account), false = it's 2FA
   const [otpIsFirstFactor, setOtpIsFirstFactor] = useState(false);
+  // Восстановление пароля (аудит 19.12): «Забыли пароль?»
+  const [resetFlow, setResetFlow] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   // ── Google OAuth ─────────────────────────────────────────────────────────────
   const handleGoogleSignIn = useCallback(async () => {
@@ -151,6 +154,115 @@ export default function SignInScreen() {
       setLoading(false);
     }
   };
+
+  // ── Восстановление пароля ────────────────────────────────────────────────────
+  const handleForgotPassword = async () => {
+    const signIn = clerk.client?.signIn;
+    if (!isLoaded || !signIn) return;
+    if (!email.trim()) {
+      setError("Введите email, чтобы восстановить пароль.");
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      await signIn.create({ identifier: email.trim(), strategy: "reset_password_email_code" });
+      setResetFlow(true);
+    } catch (err: unknown) {
+      const clerkErr = err as { errors?: { message?: string }[] };
+      setError(clerkErr.errors?.[0]?.message ?? "Не удалось отправить код.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    const signIn = clerk.client?.signIn;
+    if (!signIn) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await signIn.attemptFirstFactor({
+        strategy: "reset_password_email_code",
+        code,
+        password: newPassword,
+      });
+      if (result.status === "complete") {
+        try { await clerk.setActive({ session: result.createdSessionId }); } catch (_) {}
+        router.replace("/");
+      } else {
+        setError(`Не удалось изменить пароль (статус: ${result.status}).`);
+      }
+    } catch (err: unknown) {
+      const clerkErr = err as { errors?: { message?: string }[] };
+      setError(clerkErr.errors?.[0]?.message ?? "Неверный код или слабый пароль.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ── Восстановление пароля: код + новый пароль ────────────────────────────────
+  if (resetFlow) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.container}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.header}>
+              <View style={styles.logoBox}>
+                <Text style={styles.logoText}>✉️</Text>
+              </View>
+              <Text style={styles.title}>Новый пароль</Text>
+              <Text style={styles.subtitle}>Код отправлен на {email.trim()}</Text>
+            </View>
+            <View style={styles.form}>
+              {error ? <View style={styles.errorBox}><Text style={styles.errorBoxText}>{error}</Text></View> : null}
+              <View style={styles.field}>
+                <Text style={styles.label}>Код подтверждения</Text>
+                <TextInput
+                  style={styles.input}
+                  value={code}
+                  onChangeText={setCode}
+                  placeholder="Введите 6-значный код"
+                  placeholderTextColor="#94a3b8"
+                  keyboardType="numeric"
+                  autoFocus
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.label}>Новый пароль</Text>
+                <TextInput
+                  style={styles.input}
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  placeholder="Минимум 8 символов"
+                  placeholderTextColor="#94a3b8"
+                  secureTextEntry
+                />
+              </View>
+              <TouchableOpacity
+                style={[styles.button, (!code || !newPassword || loading) ? styles.buttonDisabled : null]}
+                onPress={handleResetPassword}
+                disabled={!code || !newPassword || loading}
+                activeOpacity={0.85}
+              >
+                {loading ? <ActivityIndicator color="#0f1419" size="small" /> : <Text style={styles.buttonText}>Сменить пароль</Text>
+                }
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleForgotPassword} style={styles.resendBtn}>
+                <Text style={styles.link}>Отправить код повторно</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => { setResetFlow(false); setError(null); }}
+                style={styles.resendBtn}
+              >
+                <Text style={styles.link}>Назад ко входу</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    );
+  }
 
   // ── OTP screen ───────────────────────────────────────────────────────────────
   if (pendingSecondFactor) {
@@ -270,6 +382,15 @@ export default function SignInScreen() {
             </View>
 
             <TouchableOpacity
+              onPress={handleForgotPassword}
+              disabled={!isLoaded || loading}
+              style={styles.forgotBtn}
+              hitSlop={6}
+            >
+              <Text style={styles.link}>Забыли пароль?</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
               style={[styles.button, (!isLoaded || !email || !password || loading) ? styles.buttonDisabled : null]}
               onPress={handleSignIn}
               disabled={!isLoaded || !email || !password || loading}
@@ -327,6 +448,7 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: "#2a3441" },
   dividerText: { color: "#94a3b8", fontSize: 13 },
   field: { gap: 6 },
+  forgotBtn: { alignItems: "flex-end" },
   label: { fontSize: 13, fontWeight: "600", color: "#f4ede0" },
   input: {
     backgroundColor: "#1a2028", borderRadius: 12,
@@ -340,7 +462,7 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#0f1419", fontSize: 15, fontWeight: "700" },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 8 },
+  footer: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", marginTop: 8 },
   footerText: { color: "#94a3b8", fontSize: 14 },
   link: { color: "#5eead4", fontSize: 14, fontWeight: "600" },
   resendBtn: { alignItems: "center", paddingVertical: 8 },
