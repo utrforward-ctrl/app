@@ -9,6 +9,7 @@ import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { dateSearchTokens, startOfDay, startOfTomorrow } from "@/utils/dateUtils";
 import { isAudioCard } from "@/utils/audioCardUtils";
+import { hasContent } from "@/utils/cardContent";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -31,6 +32,9 @@ export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { cards, addCard, ready, synced, plan, cardLimitBlocked } = useCards();
+  // Аудит 19.12: пустые карточки не учитываются нигде — ни в счётчиках,
+  // ни в колодах, ни в поиске, ни в лимите пробного периода.
+  const realCards = useMemo(() => cards.filter(hasContent), [cards]);
   const { mirrorMode } = useSettings();
   const [query, setQuery] = useState("");
   const [statsOpen, setStatsOpen] = useState(false);
@@ -41,7 +45,7 @@ export default function Home() {
 
   const todayIds = useMemo(
     () =>
-      cards
+      realCards
         .filter((c) => c.reviewAt >= sToday && c.reviewAt < sTomorrow)
         .sort((a, b) => a.reviewAt - b.reviewAt)
         .map((c) => c.id),
@@ -49,7 +53,7 @@ export default function Home() {
   );
   const overdueIds = useMemo(
     () =>
-      cards
+      realCards
         .filter((c) => c.reviewAt < sToday)
         .sort((a, b) => a.reviewAt - b.reviewAt)
         .map((c) => c.id),
@@ -58,7 +62,7 @@ export default function Home() {
 
   const audioTodayIds = useMemo(
     () =>
-      cards
+      realCards
         .filter((c) => isAudioCard(c) && c.reviewAt >= sToday && c.reviewAt < sTomorrow)
         .sort((a, b) => a.reviewAt - b.reviewAt)
         .map((c) => c.id),
@@ -66,7 +70,7 @@ export default function Home() {
   );
   const audioAllIds = useMemo(
     () =>
-      cards
+      realCards
         .filter((c) => isAudioCard(c))
         .sort((a, b) => b.createdAt - a.createdAt)
         .map((c) => c.id),
@@ -76,7 +80,7 @@ export default function Home() {
   const searchIds = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return cards
+    return realCards
       .filter((card) => {
         const blob = [
           card.front,
@@ -113,7 +117,7 @@ export default function Home() {
       setTimeout(() => setMirrorNotice(false), 4000);
       return;
     }
-    if (plan?.cardLimit != null && cards.length >= plan.cardLimit) {
+    if (plan?.cardLimit != null && realCards.length >= plan.cardLimit) {
       setLimitNotice(true);
       setTimeout(() => setLimitNotice(false), 4000);
       return;
@@ -133,7 +137,7 @@ export default function Home() {
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
       <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
-      {!ready || (!synced && cards.length === 0) ? (
+      {!ready || (!synced && realCards.length === 0) ? (
         <View style={[styles.loading, { backgroundColor: c.background }]}>
           <Text style={[styles.loadingText, { color: c.mutedForeground }]}>
             {t.loadingCards}
@@ -183,13 +187,13 @@ export default function Home() {
           </View>
         </View>
 
-        <StatsBar total={cards.length} today={todayIds.length} overdue={overdueIds.length} />
+        <StatsBar total={realCards.length} today={todayIds.length} overdue={overdueIds.length} />
 
         {plan?.plan === "free" && plan.cardLimit != null ? (
           <View style={styles.planBanner}>
             <Text style={[styles.planBannerText, { color: c.mutedForeground }]}>
               {plan.trialDaysLeft != null ? t.planTrialLeft(plan.trialDaysLeft) + "  ·  " : ""}
-              {t.planCardsCount(cards.length, plan.cardLimit)}
+              {t.planCardsCount(realCards.length, plan.cardLimit)}
             </Text>
           </View>
         ) : null}
@@ -257,7 +261,7 @@ export default function Home() {
           />
         </View>
 
-        {synced && cards.length === 0 ? (
+        {synced && realCards.length === 0 ? (
           <View style={[styles.empty, { backgroundColor: c.card, borderColor: c.border }]}>
             <Icon name="inbox" size={28} color={c.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: c.foreground }]}>{t.emptyTitle}</Text>
