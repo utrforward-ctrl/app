@@ -11,7 +11,8 @@
       "supportsTablet": false
     },
     "android": {
-      "package": "com.utrforward.uchebnoe"
+      "package": "com.utrforward.uchebnoe",
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/images/icon.png"

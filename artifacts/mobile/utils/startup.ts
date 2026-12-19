@@ -16,31 +16,11 @@ type StartupPhase =
   | "oauth-error"
   | "uncaught-error";
 
-// ВРЕМЕННАЯ диагностика (19.12): релизные сборки тоже сообщают фазы запуска на
-// сервер, чтобы найти причину белого экрана при свежей установке.
-// Убрать после починки входа.
-function reportToServer(phase: StartupPhase, detail?: string): void {
-  if (Platform.OS === "web") return;
-  const body = JSON.stringify({
-    phase,
-    platform: Platform.OS,
-    detail: String(detail || "").slice(0, 180),
-  });
-  void fetch("https://linghammer.com/api/mobile-debug", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body,
-  }).catch(() => {});
-  void fetch("https://linghammer.com/api/__probe-report", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body,
-  }).catch(() => {});
-}
-
+// Серверная диагностика запуска удалена (аудит 19.12): временные маршруты
+// приёма отчётов на воркере вычищены. В релизе reportStartup ничего не
+// отправляет; в dev шлёт фазы локальному Metro.
 // Metro-этапы только для разработки; релизные отчёты идут на сервер выше.
 export function reportStartup(phase: StartupPhase, detail?: string): void {
-  reportToServer(phase, detail);
   if (!__DEV__ || Platform.OS === "web") return;
   const source = NativeModules.SourceCode;
   const scriptURL = source?.getConstants?.().scriptURL ?? source?.scriptURL;

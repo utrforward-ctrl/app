@@ -42,7 +42,7 @@ jobs:
         working-directory: artifacts/mobile/android
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g" 2>&1 | tee ../gradle.log
+          ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g" -PreactNativeArchitectures=arm64-v8a 2>&1 | tee ../gradle.log
 
       - name: Report build errors
         if: failure()
