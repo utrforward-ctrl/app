@@ -15,7 +15,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -30,6 +30,10 @@ export async function manualSignOut() {
   } catch (_) { /* ignore */ }
   _triggerSignOut?.();
 }
+
+// Аудит 19.12: кнопка «Повторить» на офлайн-экране перезапускает ClerkProvider
+// (remount), не трогая сохранённый токен.
+let _triggerClerkRetry: (() => void) | null = null;
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CardsProvider, setAuthTokenGetter, useCards } from "@/contexts/CardsContext";
@@ -149,25 +153,23 @@ function RootLayoutNav() {
       );
     }
     if (waited) {
+      // Аудит 19.12: вместо технической диагностики — человеческий текст и «Повторить».
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: "#0f1419" }} contentContainerStyle={{ padding: 20, paddingTop: 60 }}>
-          <Text style={{ color: "#ff4444", fontSize: 18, fontWeight: "bold", marginBottom: 12 }}>
-            {t.clerkTimeoutTitle}
+        <View style={{ flex: 1, backgroundColor: "#0f1419", alignItems: "center", justifyContent: "center", padding: 28 }}>
+          <Text style={{ color: "#f4ede0", fontSize: 20, fontWeight: "bold", marginBottom: 12, textAlign: "center" }}>
+            {t.clerkOfflineTitle}
           </Text>
-          <Text style={{ color: "#aaa", fontSize: 13, marginBottom: 8 }}>
-            publishableKey: {publishableKey ? publishableKey.slice(0, 30) + "..." : "MISSING!"}
+          <Text style={{ color: "#aaa", fontSize: 14, textAlign: "center", lineHeight: 21, marginBottom: 28 }}>
+            {t.clerkOfflineText}
           </Text>
-          <Text style={{ color: "#aaa", fontSize: 13, marginBottom: 8 }}>
-            proxyUrl: {proxyUrl ?? "none"}
-          </Text>
-          <Text style={{ color: "#aaa", fontSize: 13, marginBottom: 8 }}>
-            platform: {Platform.OS}
-          </Text>
-          <Text style={{ color: "#777", fontSize: 11 }}>
-            {t.clerkTimeoutHint}
-            {"\n"}https://dashboard.clerk.com → Configure → Native applications
-          </Text>
-        </ScrollView>
+          <TouchableOpacity
+            onPress={() => _triggerClerkRetry?.()}
+            activeOpacity={0.85}
+            style={{ backgroundColor: "#5eead4", borderRadius: 14, paddingVertical: 14, paddingHorizontal: 40 }}
+          >
+            <Text style={{ color: "#0f1419", fontSize: 15, fontWeight: "700" }}>{t.retryButton}</Text>
+          </TouchableOpacity>
+        </View>
       );
     }
     return (
@@ -210,7 +212,8 @@ export default function RootLayout() {
   // which forces ClerkProvider to unmount+remount (fresh init, no token → sign-in).
   useEffect(() => {
     _triggerSignOut = () => setClerkKey((k) => k + 1);
-    return () => { _triggerSignOut = null; };
+    _triggerClerkRetry = () => setClerkKey((k) => k + 1);
+    return () => { _triggerSignOut = null; _triggerClerkRetry = null; };
   }, []);
 
   useEffect(() => {
