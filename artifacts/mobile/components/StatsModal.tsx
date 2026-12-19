@@ -3,6 +3,7 @@ import { useCards } from "@/contexts/CardsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { startOfDay, startOfTomorrow } from "@/utils/dateUtils";
+import { hasContent } from "@/utils/cardContent";
 import React, { useMemo } from "react";
 import {
   Modal,
@@ -37,6 +38,8 @@ export function StatsModal({ visible, onClose }: Props) {
   const t = useTranslations();
   const insets = useSafeAreaInsets();
   const { cards, reviewedDays } = useCards();
+  // Аудит 19.12: пустые карточки не влияют на статистику.
+  const realCards = useMemo(() => cards.filter(hasContent), [cards]);
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -47,7 +50,7 @@ export function StatsModal({ visible, onClose }: Props) {
     let allTimeSolutions = 0, allTimeForgets = 0;
     const levels = [0, 0, 0, 0, 0];
 
-    for (const card of cards) {
+    for (const card of realCards) {
       const lvl = Math.min(card.rememberCount ?? 0, 4);
       levels[lvl]++;
       allTimeSolutions += card.totalReviews ?? 0;
@@ -63,7 +66,7 @@ export function StatsModal({ visible, onClose }: Props) {
     const streak = computeStreak(reviewedDays);
     const maxLevel = Math.max(...levels, 1);
     const wordSet = new Set<string>();
-    for (const card of cards) {
+    for (const card of realCards) {
       const text = card.back.replace(/https?:\/\/\S+/g, " ");
       text.toLowerCase()
         .replace(/[^a-zA-Zа-яёА-ЯЁ\u00C0-\u024F\s]/g, " ")
@@ -73,7 +76,7 @@ export function StatsModal({ visible, onClose }: Props) {
     }
 
     return { todayTotal, todayRemember, todayForget, allTimeSolutions, allTimeForgets, levels, streak, maxLevel, uniqueWords: wordSet.size };
-  }, [cards, reviewedDays]);
+  }, [realCards, reviewedDays]);
 
   const webPad = Platform.OS === "web" ? 67 : 0;
 
