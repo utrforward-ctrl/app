@@ -71,6 +71,20 @@ jobs:
           name: uchebnoe-apk
           path: uchebnoe.apk
 
+      - name: Dump APK permissions
+        run: |
+          AAPT=$(ls "$ANDROID_HOME/build-tools/"*/aapt 2>/dev/null | head -1)
+          {
+            echo "Мобильное приложение. Скачайте файл uchebnoe.apk и откройте его на телефоне."
+            echo ""
+            echo "Разрешения Android в этом APK:"
+            if [ -n "$AAPT" ]; then
+              "$AAPT" dump permissions uchebnoe.apk 2>/dev/null | grep "uses-permission" || echo "(не удалось прочитать)"
+            else
+              echo "(aapt не найден)"
+            fi
+          } > release-notes.md
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,5 +95,5 @@ jobs:
           else
             gh release create "$TAG" uchebnoe.apk -R "$GITHUB_REPOSITORY" \
               --title "Учебное пространство (Android)" \
-              --notes "Мобильное приложение. Скачайте файл uchebnoe.apk и откройте его на телефоне."
+              --notes-file release-notes.md
           fi
