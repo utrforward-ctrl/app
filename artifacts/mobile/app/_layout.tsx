@@ -82,7 +82,9 @@ function AccountCardsProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
   // Install the token source before card synchronization mounts.
   setAuthTokenGetter(() => getToken());
-  if (!isLoaded || (userId && !userLoaded)) return <ActivityIndicator />;
+  // Не блокируем загрузку Clerk белым спиннером: пусть RootLayoutNav покажет
+  // свой статус, а через 10 с — экран ошибки с деталями (раньше висел вечно).
+  if (userId && !userLoaded) return <ActivityIndicator />;
   return (
     <CardsProvider key={userId ?? "signed-out"} userId={userId ?? undefined}
       accountLabel={user?.primaryEmailAddress?.emailAddress ?? t.accountFallback}>

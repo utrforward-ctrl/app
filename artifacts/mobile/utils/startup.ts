@@ -16,8 +16,31 @@ type StartupPhase =
   | "oauth-error"
   | "uncaught-error";
 
-// Development-only stages, without account data, keys, or error payloads.
-export function reportStartup(phase: StartupPhase): void {
+// ВРЕМЕННАЯ диагностика (19.12): релизные сборки тоже сообщают фазы запуска на
+// сервер, чтобы найти причину белого экрана при свежей установке.
+// Убрать после починки входа.
+function reportToServer(phase: StartupPhase, detail?: string): void {
+  if (Platform.OS === "web") return;
+  const body = JSON.stringify({
+    phase,
+    platform: Platform.OS,
+    detail: String(detail || "").slice(0, 180),
+  });
+  void fetch("https://linghammer.com/api/mobile-debug", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+  }).catch(() => {});
+  void fetch("https://linghammer.com/api/__probe-report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+  }).catch(() => {});
+}
+
+// Metro-этапы только для разработки; релизные отчёты идут на сервер выше.
+export function reportStartup(phase: StartupPhase, detail?: string): void {
+  reportToServer(phase, detail);
   if (!__DEV__ || Platform.OS === "web") return;
   const source = NativeModules.SourceCode;
   const scriptURL = source?.getConstants?.().scriptURL ?? source?.scriptURL;
@@ -34,7 +57,7 @@ export function reportStartup(phase: StartupPhase): void {
 
 export function installStartupDiagnostics(): void {
   reportStartup("entry");
-  if (!__DEV__ || Platform.OS === "web") return;
+  if (Platform.OS === "web") return;
   const errorUtils = (globalThis as unknown as {
     ErrorUtils?: {
       getGlobalHandler(): (error: Error, isFatal?: boolean) => void;
@@ -44,7 +67,7 @@ export function installStartupDiagnostics(): void {
   if (!errorUtils) return;
   const original = errorUtils.getGlobalHandler();
   errorUtils.setGlobalHandler((error, isFatal) => {
-    reportStartup("uncaught-error");
+    reportStartup("uncaught-error", String((error && error.message) || error).slice(0, 180));
     try {
       // Errors before RootLayout mounts must not remain behind its held splash.
       require("expo-splash-screen").hide();
