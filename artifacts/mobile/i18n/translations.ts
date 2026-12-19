@@ -172,6 +172,10 @@ export type Translations = {
   // clerk timeout & account fallback
   clerkTimeoutTitle: string;
   clerkTimeoutHint: string;
+  clerkOfflineTitle: string;
+  clerkOfflineText: string;
+  retryButton: string;
+  emptyCardHint: string;
   accountFallback: string;
 };
 
