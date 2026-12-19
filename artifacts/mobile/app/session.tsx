@@ -5,6 +5,7 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { applyForget, applyManual, applyRemember } from "@/utils/srsUtils";
+import { hasContent } from "@/utils/cardContent";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -51,6 +52,7 @@ export default function Session() {
   const requeuedRef = useRef<Set<string>>(new Set());
   const [blockedToast, setBlockedToast] = useState(false);
   const [repeatToast, setRepeatToast] = useState(false);
+  const [emptyToast, setEmptyToast] = useState(false);
   const showBlocked = useCallback(() => {
     setBlockedToast(true);
     setRepeatToast(false);
@@ -58,6 +60,13 @@ export default function Session() {
   const hideBlocked = useCallback(() => {
     setBlockedToast(false);
     setRepeatToast(false);
+    setEmptyToast(false);
+  }, []);
+  // Аудит 19.12: «Помню»/«Готово» на пустой карточке не работают — показываем подсказку.
+  const showEmpty = useCallback(() => {
+    setBlockedToast(false);
+    setRepeatToast(false);
+    setEmptyToast(true);
   }, []);
 
   const [index, setIndex] = useState(0);
@@ -93,6 +102,18 @@ export default function Session() {
     setFlipped(false);
     setManualMode(false);
   }, [index]);
+
+  // Аудит 19.12: если пользователь ушёл из редактора новой карточки, ничего не введя,
+  // пустая карточка удаляется — её нет в колоде и после перезапуска.
+  const cleanupRef = useRef<{ id: string; empty: boolean } | null>(null);
+  cleanupRef.current = isNewFlow && card ? { id: card.id, empty: !hasContent(card) } : null;
+  useEffect(() => {
+    if (!isNewFlow) return;
+    return () => {
+      const st = cleanupRef.current;
+      if (st?.empty) deleteCard(st.id);
+    };
+  }, [isNewFlow, deleteCard]);
 
   if (!card) {
     return (
@@ -145,6 +166,7 @@ export default function Session() {
   };
 
   const handleRemember = () => {
+    if (isNewFlow && !hasContent(card)) { showEmpty(); return; }
     if (rememberedRef.current.has(card.id)) {
       // Повторное «Помню» в той же сессии прогресс не меняет.
       setRepeatToast(true);
@@ -181,6 +203,7 @@ export default function Session() {
   };
 
   const handleManualSave = () => {
+    if (isNewFlow && !hasContent(card)) { showEmpty(); return; }
     updateCard(card.id, applyManual(card));
     recordReviewDay();
     setSessionStats(s => ({ ...s, manual: s.manual + 1 }));
@@ -419,6 +442,11 @@ export default function Session() {
       {repeatToast ? (
         <View style={[styles.blockedToast, { bottom: insets.bottom + 120, backgroundColor: c.card, borderColor: c.primary }]} pointerEvents="none">
           <Text style={[styles.blockedToastText, { color: c.foreground }]}>{t.rememberRepeatHint}</Text>
+        </View>
+      ) : null}
+      {emptyToast ? (
+        <View style={[styles.blockedToast, { bottom: insets.bottom + 120, backgroundColor: c.card, borderColor: "#d97706" }]} pointerEvents="none">
+          <Text style={[styles.blockedToastText, { color: "#d97706" }]}>{t.emptyCardHint}</Text>
         </View>
       ) : null}
     </View>
