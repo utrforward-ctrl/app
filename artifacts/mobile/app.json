@@ -12,7 +12,11 @@
     },
     "android": {
       "package": "com.utrforward.uchebnoe",
-      "versionCode": 2
+      "versionCode": 2,
+      "permissions": [
+        "INTERNET",
+        "VIBRATE"
+      ]
     },
     "web": {
       "favicon": "./assets/images/icon.png"
