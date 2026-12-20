@@ -167,7 +167,7 @@ export const ru: Translations = {
   clerkTimeoutTitle: "Clerk не загрузился за 10 сек",
   clerkTimeoutHint: "Проверьте: Native applications включены в Clerk Dashboard?",
   clerkOfflineTitle: "Не удалось загрузить приложение",
-  clerkOfflineText: "Похоже, нет связи с интернетом. Проверьте подключение и попробуйте ещё раз.",
+  clerkOfflineText: "Похоже, нет связи с интернетом. Проверьте подключение и попробуйте ещё раз. Попробуйте мобильный интернет или другую сеть Wi-Fi.",
   retryButton: "Повторить",
   emptyCardHint: "Введите вопрос или ответ — пустая карточка не сохраняется",
   accountFallback: "текущего пользователя",

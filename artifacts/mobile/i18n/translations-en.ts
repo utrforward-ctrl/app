@@ -166,7 +166,7 @@ export const en: Translations = {
   clerkTimeoutTitle: "Clerk didn't load in 10 sec",
   clerkTimeoutHint: "Check: are Native applications enabled in Clerk Dashboard?",
   clerkOfflineTitle: "Couldn't load the app",
-  clerkOfflineText: "It looks like there's no internet connection. Check your connection and try again.",
+  clerkOfflineText: "It looks like there's no internet connection. Check your connection and try again. Try mobile internet or another Wi-Fi network.",
   retryButton: "Retry",
   emptyCardHint: "Enter a question or an answer — an empty card isn't saved",
   accountFallback: "current user",

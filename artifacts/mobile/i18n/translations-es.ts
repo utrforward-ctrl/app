@@ -167,7 +167,7 @@ export const es: Translations = {
   clerkTimeoutTitle: "Clerk no cargó en 10 seg",
   clerkTimeoutHint: "Comprueba: ¿están habilitadas Native applications en Clerk Dashboard?",
   clerkOfflineTitle: "No se pudo cargar la aplicación",
-  clerkOfflineText: "Parece que no hay conexión a internet. Comprueba tu conexión e inténtalo de nuevo.",
+  clerkOfflineText: "Parece que no hay conexión a internet. Comprueba tu conexión e inténtalo de nuevo. Prueba con los datos móviles o con otra red Wi-Fi.",
   retryButton: "Reintentar",
   emptyCardHint: "Escribe una pregunta o una respuesta: una tarjeta vacía no se guarda",
   accountFallback: "usuario actual",
