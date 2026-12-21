@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.utrforward.uchebnoe",
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": [
         "INTERNET",
         "VIBRATE"
