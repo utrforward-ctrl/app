@@ -94,3 +94,8 @@ export function sameSnapshots<T extends SyncCard>(a: CardSnapshot<T>, b: CardSna
     sameIds(a.reviewedDays, b.reviewedDays) &&
     sameIds(a.deletedIds, b.deletedIds);
 }
+
+/** A push clears the dirty flag only when no newer local edit happened in flight. */
+export function canClearPendingWrite(pushRevision: number, currentRevision: number): boolean {
+  return pushRevision === currentRevision;
+}

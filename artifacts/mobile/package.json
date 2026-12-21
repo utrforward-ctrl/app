@@ -9,7 +9,8 @@
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:clerk-native-loader": "node scripts/check-clerk-native-loader.cjs",
-    "test:oauth-redirect": "node scripts/check-oauth-redirect.cjs"
+    "test:oauth-redirect": "node scripts/check-oauth-redirect.cjs",
+    "test:sync-regressions": "node --experimental-strip-types --test scripts/check-sync-regressions.mjs"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

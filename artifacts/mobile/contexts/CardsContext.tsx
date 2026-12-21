@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getApiBase } from "@/utils/api";
-import { mergeDeletedIds, mergeSnapshots, sameCards, sameSnapshots, type CardSnapshot } from "@workspace/card-sync";
+import { createChunkedStorage } from "@/utils/chunkedStorage";
+import { canClearPendingWrite, mergeDeletedIds, mergeSnapshots, sameCards, sameSnapshots, type CardSnapshot } from "@workspace/card-sync";
 import React, {
   createContext,
   useCallback,
@@ -51,6 +52,9 @@ const DELETED_KEY = "@deleted_ids_v1";
 const REVIEW_EVENT_QUEUE_KEY = "@review_events_v1";
 const LEGACY_OWNER_KEY = "@cards_legacy_owner_v1";
 const POLL_INTERVAL_MS = 5_000;
+
+// Large decks must not occupy one Android AsyncStorage row (~2 MB read limit).
+const cardCacheStorage = createChunkedStorage(AsyncStorage);
 
 const CardsContext = createContext<CardsContextType | null>(null);
 
@@ -321,7 +325,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
       let localDeleted: string[] = [];
       try {
         let [rawCards, rawDays, rawDeleted] = await Promise.all([
-          AsyncStorage.getItem(localKey),
+          cardCacheStorage.getItem(localKey),
           AsyncStorage.getItem(daysKey),
           AsyncStorage.getItem(deletedKey),
         ]);
@@ -330,7 +334,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
         if (!rawCards) {
           const legacyOwner = await AsyncStorage.getItem(LEGACY_OWNER_KEY);
           if (!legacyOwner || legacyOwner === userId) {
-            const legacyCards = await AsyncStorage.getItem(LOCAL_KEY);
+            const legacyCards = await cardCacheStorage.getItem(LOCAL_KEY);
             if (legacyCards && Array.isArray(JSON.parse(legacyCards)) && JSON.parse(legacyCards).length > 0) {
               const accepted = legacyOwner === userId || await confirmLegacyRecovery(accountLabel);
               if (!active.current) return;
@@ -394,7 +398,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
 
         // Локальная копия — просто кэш; не даём её записи заблокировать синхронизацию.
         void Promise.all([
-          AsyncStorage.setItem(localKey, JSON.stringify(merged)),
+          cardCacheStorage.setItem(localKey, JSON.stringify(merged)),
           AsyncStorage.setItem(daysKey, JSON.stringify(mergedDays)),
           AsyncStorage.setItem(deletedKey, JSON.stringify(allDeleted)),
         ]).catch(() => {});
@@ -404,9 +408,11 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
           pendingWrite.current = true;
           if (lastRevRef.current != null) {
             try {
+              const pushRevision = revision.current;
               const push = await pushCards(merged, mergedDays, allDeleted, userId, lastRevRef.current);
               if (push.ok) {
-                pendingWrite.current = false;
+                // A newer answer may have been entered while this PUT was in flight.
+                if (canClearPendingWrite(pushRevision, revision.current)) pendingWrite.current = false;
                 if (push.rev != null) lastRevRef.current = push.rev;
               } else if (push.conflict) {
                 lastRevRef.current = null;
@@ -477,7 +483,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
           setReviewedDays(new Set(mergedDays));
           // Локальная копия — просто кэш; не даём её записи заблокировать цикл.
           void Promise.all([
-            AsyncStorage.setItem(localKey, JSON.stringify(merged)),
+            cardCacheStorage.setItem(localKey, JSON.stringify(merged)),
             AsyncStorage.setItem(daysKey, JSON.stringify(mergedDays)),
             AsyncStorage.setItem(deletedKey, JSON.stringify(allDeleted)),
           ]).catch(() => {});
@@ -485,9 +491,11 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
         }
         // 2) затем отправляем свои изменения, если есть
         if (pendingWrite.current && lastRevRef.current != null) {
+          const pushRevision = revision.current;
           const push = await pushCards(cardsRef.current, [...daysRef.current], deletedRef.current, userId, lastRevRef.current);
           if (push.ok) {
-            pendingWrite.current = false;
+            // Keep the dirty flag when a newer local edit happened during the PUT.
+            if (canClearPendingWrite(pushRevision, revision.current)) pendingWrite.current = false;
             if (push.rev != null) lastRevRef.current = push.rev;
           } else if (push.conflict) {
             lastRevRef.current = null;
@@ -539,7 +547,7 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
   const persist = useCallback(async (next: Card[], days: Set<string>, deleted: string[]) => {
     scheduleSync(next, days, deleted);
     try {
-      await AsyncStorage.setItem(localKey, JSON.stringify(next));
+      await cardCacheStorage.setItem(localKey, JSON.stringify(next));
     } catch (e) {
       console.warn("Failed to save local data", e);
     }
