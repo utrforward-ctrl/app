@@ -110,6 +110,13 @@ function TrialGate({ children }: { children: React.ReactNode }) {
       <Text style={{ color: "#aaa", fontSize: 14, textAlign: "center", lineHeight: 21 }}>
         {t.planExpiredText}
       </Text>
+      <TouchableOpacity
+        onPress={() => { void manualSignOut(); }}
+        activeOpacity={0.85}
+        style={{ marginTop: 24, borderWidth: 1, borderColor: "#444", borderRadius: 14, paddingVertical: 12, paddingHorizontal: 32 }}
+      >
+        <Text style={{ color: "#f4ede0", fontSize: 15, fontWeight: "600" }}>{t.signOut}</Text>
+      </TouchableOpacity>
     </View>
   );
 }

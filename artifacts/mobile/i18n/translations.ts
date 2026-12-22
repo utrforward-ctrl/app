@@ -93,6 +93,7 @@ export type Translations = {
   cardProgress: (n: number, total: number) => string;
   audioCardsDone: (n: number) => string;
   audioSession: string;
+  audioLoadError?: string; // extra-7, notice в audio-session
   // settings
   settings: string;
   sectionAppearance: string;
@@ -182,8 +183,28 @@ export type Translations = {
 import { ru } from "./translations-ru";
 import { en } from "./translations-en";
 import { es } from "./translations-es";
+import { extra7 } from "./translations-extra-7";
 
 export const translations: Record<AppLanguage, Translations> = {
-  ru, en, es,
-  pt, de, fr, ja, tr, ko, hi, it, pl, uk, nl, ro, ar, sh, el, cs, sv, hu,
+  ru: { ...ru, ...extra7.ru },
+  en: { ...en, ...extra7.en },
+  es: { ...es, ...extra7.es },
+  pt: { ...pt, ...extra7.pt },
+  de: { ...de, ...extra7.de },
+  fr: { ...fr, ...extra7.fr },
+  ja: { ...ja, ...extra7.ja },
+  tr: { ...tr, ...extra7.tr },
+  ko: { ...ko, ...extra7.ko },
+  hi: { ...hi, ...extra7.hi },
+  it: { ...it, ...extra7.it },
+  pl: { ...pl, ...extra7.pl },
+  uk: { ...uk, ...extra7.uk },
+  nl: { ...nl, ...extra7.nl },
+  ro: { ...ro, ...extra7.ro },
+  ar: { ...ar, ...extra7.ar },
+  sh: { ...sh, ...extra7.sh },
+  el: { ...el, ...extra7.el },
+  cs: { ...cs, ...extra7.cs },
+  sv: { ...sv, ...extra7.sv },
+  hu: { ...hu, ...extra7.hu },
 };

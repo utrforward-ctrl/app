@@ -6,7 +6,7 @@ import { extractServerAudioUrls, resolveAudioUrl } from "@/utils/audioCardUtils"
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type QueueItem = {
@@ -15,13 +15,19 @@ type QueueItem = {
   url: string;
 };
 
-type PlayerStatus = "loading" | "playing" | "paused" | "done";
+type PlayerStatus = "loading" | "playing" | "paused" | "error" | "done";
 
-// ОДИН AudioPlayer на всю сессию, источник меняется через replace().
-// Раньше на каждый файл создавался новый плеер (createAudioPlayer/remove) —
-// примерно со второй половины длинной колоды все новые плееры начинали падать
-// с ошибкой, и карточки пролистывались без звука (быстрые skip по 500 мс).
-// Один плеер + replace — прямой аналог одного <audio> на сайте.
+// Один активный AudioPlayer на сессию, источник меняется через replace().
+// Два известных подхода падали на середине длинной колоды (звук пропадал,
+// карточки пролистывались быстро без звука): (а) новый плеер на каждый файл —
+// плееры накапливались и все новые падали с ошибкой; (б) один плеер + replace —
+// после первой же ошибки плеер входил в персистентное error-состояние, и каждый
+// следующий replace+play падал по 500 мс до конца колоды.
+// Теперь: один плеер, НО после ошибки файла плеер пересоздаётся с нуля и текущий
+// файл ретраится ОДИН раз; если рет라이 тоже упал — skip на следующий файл;
+// после 3 подряд упавших файлов автолистание стопорится, показывается notice
+// с кнопкой повтора — колода больше не пролистывается молча. Плюс вотчдог
+// зависшего файла (не срабатывает, пока приложение в фоне).
 export default function AudioSession() {
   const c = useColors();
   const t = useTranslations();
@@ -41,6 +47,7 @@ export default function AudioSession() {
   const [limitNotice, setLimitNotice] = useState(false);
 
   const playerRef = useRef<AudioPlayer | null>(null);
+  const listenerSubRef = useRef<{ remove: () => void } | null>(null);
   const generationRef = useRef(0);
   const mountedRef = useRef(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,11 +56,14 @@ export default function AudioSession() {
   const playIndexRef = useRef(0);
   const handledRef = useRef(false); // текущий файл уже дослушан/упал — не реагируем повторно
   const endedRef = useRef(false); // текущий файл уже доиграл (пауза попала в зазор между файлами)
+  const retriedRef = useRef(false); // текущий файл уже ретраился один раз на свежем плеере
+  const consecFailsRef = useRef(0); // подряд упавших файлов подряд
 
   useEffect(() => { playerStatusRef.current = playerStatus; }, [playerStatus]);
   useEffect(() => { playIndexRef.current = playIndex; }, [playIndex]);
 
   const playItemRef = useRef<(idx: number) => Promise<void>>(async () => {});
+  const failRef = useRef<(idx: number) => void>(() => {});
 
   const clearTimer = () => {
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
@@ -61,18 +71,99 @@ export default function AudioSession() {
   const clearWatchdog = () => {
     if (watchdogRef.current) { clearTimeout(watchdogRef.current); watchdogRef.current = null; }
   };
-  // Страховка от зависшего плеера: если долго нет ни ошибки, ни didJustFinish — пропускаем файл.
+  // Страховка от зависшего плеера: если долго нет ни ошибки, ни didJustFinish —
+  // считаем файл упавшим (с ретраем). В фоне (AppState != active) не трогаем
+  // очередь — плеер мог просто не присылать статусы.
   const armWatchdog = (ms: number) => {
     clearWatchdog();
     watchdogRef.current = setTimeout(() => {
       if (!mountedRef.current || handledRef.current) return;
       if (playerStatusRef.current !== "playing") return;
-      console.warn("Audio session watchdog: no playback event, skipping item", playIndexRef.current);
-      handledRef.current = true;
-      clearTimer();
-      playItemRef.current(playIndexRef.current + 1);
+      if (AppState.currentState !== "active") {
+        armWatchdog(30000);
+        return;
+      }
+      console.warn("Audio session watchdog: no playback event, treating as failure", playIndexRef.current);
+      failRef.current(playIndexRef.current);
     }, ms);
   };
+
+  const disposePlayer = () => {
+    if (listenerSubRef.current) {
+      try { listenerSubRef.current.remove(); } catch { /* noop */ }
+      listenerSubRef.current = null;
+    }
+    if (playerRef.current) {
+      try { playerRef.current.remove(); } catch { /* noop */ }
+      playerRef.current = null;
+    }
+  };
+
+  const attachListener = (player: AudioPlayer) => {
+    const sub = player.addListener("playbackStatusUpdate", (s) => {
+      if (!mountedRef.current) return;
+      if (s.error) {
+        failRef.current(playIndexRef.current);
+        return;
+      }
+      if (!s.isLoaded) return;
+      consecFailsRef.current = 0; // файл загрузился и играет — счётчик подряд-ошибок сбрасываем
+      if (s.duration > 0 && !s.didJustFinish) armWatchdog(s.duration * 1000 + 15000);
+      if (!s.didJustFinish) return;
+      endedRef.current = true;
+      if (playerStatusRef.current === "paused" || playerStatusRef.current === "error") return; // пауза в зазоре: resume пойдёт на следующий файл
+      if (handledRef.current) return;
+      handledRef.current = true;
+      clearWatchdog();
+      const gapMs = s.duration > 0 ? s.duration * 1000 : 2000;
+      timerRef.current = setTimeout(() => {
+        playItemRef.current(playIndexRef.current + 1);
+      }, gapMs);
+    });
+    listenerSubRef.current = sub;
+  };
+
+  // Гарантированно один активный плеер: старый всегда удаляется перед созданием нового.
+  const ensurePlayer = (): AudioPlayer => {
+    if (playerRef.current) return playerRef.current;
+    const player = createAudioPlayer();
+    playerRef.current = player;
+    attachListener(player);
+    return player;
+  };
+
+  useEffect(() => {
+    failRef.current = (idx: number) => {
+      if (!mountedRef.current) return;
+      if (handledRef.current) return;
+      handledRef.current = true;
+      clearTimer();
+      clearWatchdog();
+      console.warn("Audio session playback failed", idx);
+      // Пересоздаём плеер: после ошибки старый экземпляр может быть в
+      // персистентном error-состоянии и валить все следующие файлы.
+      disposePlayer();
+      ensurePlayer();
+      if (!retriedRef.current) {
+        // первый отказ файла — один ретай того же файла на свежем плеере
+        retriedRef.current = true;
+        timerRef.current = setTimeout(() => {
+          playItemRef.current(idx);
+        }, 800);
+        return;
+      }
+      retriedRef.current = false;
+      consecFailsRef.current += 1;
+      if (consecFailsRef.current >= 3) {
+        // 3 файла подряд не загрузились (сеть/хранилище) — стопорим
+        // автолистание, чтобы не пролистать всю колоду молча; ждём пользователя.
+        playerStatusRef.current = "error";
+        setPlayerStatus("error");
+        return;
+      }
+      timerRef.current = setTimeout(() => playItemRef.current(idx + 1), 500);
+    };
+  });
 
   useEffect(() => {
     playItemRef.current = async (idx: number) => {
@@ -88,6 +179,7 @@ export default function AudioSession() {
       clearTimer();
       handledRef.current = false;
       endedRef.current = false;
+      retriedRef.current = false;
       const generation = generationRef.current;
       setPlayIndex(idx);
       playIndexRef.current = idx;
@@ -110,19 +202,16 @@ export default function AudioSession() {
         }, 2000);
         return;
       }
-      const player = playerRef.current;
-      if (!player) return;
+      const player = ensurePlayer();
       try {
         player.pause();
         player.replace({ uri: resolveAudioUrl(item.url) });
         armWatchdog(60000);
-        player.play();
+        await player.play();
       } catch (error) {
         console.warn("Audio session playback failed", error);
         if (!mountedRef.current || generation !== generationRef.current) return;
-        handledRef.current = true;
-        clearWatchdog();
-        timerRef.current = setTimeout(() => playItemRef.current(idx + 1), 500);
+        failRef.current(idx);
       }
     };
   });
@@ -136,31 +225,7 @@ export default function AudioSession() {
     });
     queueRef.current = q;
 
-    const player = createAudioPlayer();
-    playerRef.current = player;
-    const sub = player.addListener("playbackStatusUpdate", (s) => {
-      if (!mountedRef.current) return;
-      if (s.error) {
-        if (handledRef.current) return;
-        handledRef.current = true;
-        clearWatchdog();
-        console.warn("Audio session playback failed", s.error);
-        timerRef.current = setTimeout(() => playItemRef.current(playIndexRef.current + 1), 500);
-        return;
-      }
-      if (!s.isLoaded) return;
-      if (s.duration > 0 && !s.didJustFinish) armWatchdog(s.duration * 1000 + 15000);
-      if (!s.didJustFinish) return;
-      endedRef.current = true;
-      if (playerStatusRef.current === "paused") return; // пауза в зазоре: resume пойдёт на следующий файл
-      if (handledRef.current) return;
-      handledRef.current = true;
-      clearWatchdog();
-      const gapMs = s.duration > 0 ? s.duration * 1000 : 2000;
-      timerRef.current = setTimeout(() => {
-        playItemRef.current(playIndexRef.current + 1);
-      }, gapMs);
-    });
+    ensurePlayer();
     void setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
 
     const timer = setTimeout(() => {
@@ -178,16 +243,29 @@ export default function AudioSession() {
       clearTimeout(timer);
       clearTimer();
       clearWatchdog();
-      sub.remove();
-      try { player.remove(); } catch { /* noop */ }
-      playerRef.current = null;
+      disposePlayer();
     };
   }, []);
 
+  // Ретрай из error-состояния: сброс счётчиков, свежий плеер, тот же файл.
+  const handleRetry = () => {
+    consecFailsRef.current = 0;
+    retriedRef.current = false;
+    clearTimer();
+    clearWatchdog();
+    disposePlayer();
+    ensurePlayer();
+    playItemRef.current(playIndexRef.current);
+  };
+
   // Пауза/продолжение как на сайте: пауза держит позицию в файле, продолжение
   // играет файл С МЕСТА ПАУЗЫ; если пауза попала в зазор между файлами —
-  // продолжаем со следующего файла.
+  // продолжаем со следующего файла. Из error — ручной повтор текущего файла.
   const handlePauseResume = () => {
+    if (playerStatus === "error") {
+      handleRetry();
+      return;
+    }
     if (playerStatus === "playing") {
       clearTimer();
       clearWatchdog();
@@ -203,12 +281,10 @@ export default function AudioSession() {
       setPlayerStatus("playing");
       try {
         armWatchdog(60000);
-        playerRef.current?.play();
+        void playerRef.current?.play();
       } catch (error) {
         console.warn("Audio session resume failed", error);
-        handledRef.current = true;
-        clearWatchdog();
-        timerRef.current = setTimeout(() => playItemRef.current(playIndexRef.current + 1), 500);
+        failRef.current(playIndexRef.current);
       }
     }
   };
@@ -223,6 +299,7 @@ export default function AudioSession() {
     if (target < 0 || target >= sessionCards.length) return;
     const idx = q.findIndex((x) => x.cardIndex === target);
     if (idx < 0) return;
+    consecFailsRef.current = 0;
     clearTimer();
     clearWatchdog();
     handledRef.current = true; // гасим события от старого файла
@@ -234,11 +311,7 @@ export default function AudioSession() {
     generationRef.current++;
     clearTimer();
     clearWatchdog();
-    try {
-      playerRef.current?.pause();
-      playerRef.current?.remove();
-    } catch { /* noop */ }
-    playerRef.current = null;
+    disposePlayer();
     router.replace("/");
   };
 
@@ -309,9 +382,9 @@ export default function AudioSession() {
             </View>
           ) : (
             <View style={[styles.pauseBadge, { backgroundColor: c.muted }]}>
-              <Icon name="pause" size={13} color={c.mutedForeground} />
-              <Text style={[styles.pauseText, { color: c.mutedForeground }]}>
-                {playerStatus === "loading" ? t.loadingEllipsis : t.pause}
+              <Icon name={playerStatus === "error" ? "alert-circle" : "pause"} size={13} color={playerStatus === "error" ? "#ff4444" : c.mutedForeground} />
+              <Text style={[styles.pauseText, { color: playerStatus === "error" ? "#ff4444" : c.mutedForeground }]}>
+                {playerStatus === "loading" ? t.loadingEllipsis : playerStatus === "error" ? (t.audioLoadError ?? "Audio error") : t.pause}
               </Text>
             </View>
           )}
@@ -320,6 +393,12 @@ export default function AudioSession() {
         {limitNotice ? (
           <Text style={{ fontFamily: "Inter_500Medium", fontSize: 12, color: "#ff4444", textAlign: "center" }}>
             {t.audioLimit}
+          </Text>
+        ) : null}
+
+        {playerStatus === "error" ? (
+          <Text style={{ fontFamily: "Inter_500Medium", fontSize: 12, color: "#ff4444", textAlign: "center", paddingHorizontal: 16 }}>
+            {t.audioLoadError ?? "Failed to load audio. Check your connection."}
           </Text>
         ) : null}
 
@@ -338,6 +417,7 @@ export default function AudioSession() {
           <Pressable
             onPress={handlePauseResume}
             disabled={playerStatus === "loading"}
+            accessibilityLabel={playerStatus === "error" ? "retry" : "play/pause"}
             style={({ pressed }) => [
               styles.playBtn,
               { backgroundColor: audioColor, opacity: playerStatus === "loading" ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] },
