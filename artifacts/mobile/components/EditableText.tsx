@@ -90,7 +90,7 @@ function truncateUrl(url: string): string {
 function splitWithUrls(text: string): Part[] {
   const parts: Part[] = [];
   let lastIndex = 0;
-  const regex = /(?:https?:\/\/[^\s]+|\/api\/audio\/[a-f0-9]+\.(?:mp3|ogg|wav|m4a|aac|webm|opus))/g;
+  const regex = /(?:https?:\/\/[^\s]+|\/api\/audio\/[A-Za-z0-9._-]+\.(?:mp3|ogg|wav|m4a|aac|webm|opus))/g;
   let match;
   while ((match = regex.exec(text)) !== null) {
     if (match.index > lastIndex) {

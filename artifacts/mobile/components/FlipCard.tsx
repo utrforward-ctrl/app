@@ -12,7 +12,7 @@ import React, { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 
-const AUDIO_URL_RE = /\/api\/audio\/[a-f0-9]+\.(?:mp3|ogg|wav|m4a|aac|webm|opus)/g;
+const AUDIO_URL_RE = /\/api\/audio\/[A-Za-z0-9._-]+\.(?:mp3|ogg|wav|m4a|aac|webm|opus)/g;
 const MAX_AUDIO = 3;
 function countAudio(text: string): number {
   return (text.match(AUDIO_URL_RE) ?? []).length;
