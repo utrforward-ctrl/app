@@ -17,6 +17,11 @@ type QueueItem = {
 
 type PlayerStatus = "loading" | "playing" | "paused" | "done";
 
+// ОДИН AudioPlayer на всю сессию, источник меняется через replace().
+// Раньше на каждый файл создавался новый плеер (createAudioPlayer/remove) —
+// примерно со второй половины длинной колоды все новые плееры начинали падать
+// с ошибкой, и карточки пролистывались без звука (быстрые skip по 500 мс).
+// Один плеер + replace — прямой аналог одного <audio> на сайте.
 export default function AudioSession() {
   const c = useColors();
   const t = useTranslations();
@@ -31,17 +36,19 @@ export default function AudioSession() {
     .filter(Boolean) as typeof cards;
 
   const queueRef = useRef<QueueItem[]>([]);
-  const [queueLen, setQueueLen] = useState(0);
   const [playIndex, setPlayIndex] = useState(0);
   const [playerStatus, setPlayerStatus] = useState<PlayerStatus>("loading");
   const [limitNotice, setLimitNotice] = useState(false);
 
-  const soundRef = useRef<AudioPlayer | null>(null);
+  const playerRef = useRef<AudioPlayer | null>(null);
   const generationRef = useRef(0);
   const mountedRef = useRef(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const watchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playerStatusRef = useRef<PlayerStatus>("loading");
   const playIndexRef = useRef(0);
+  const handledRef = useRef(false); // текущий файл уже дослушан/упал — не реагируем повторно
+  const endedRef = useRef(false); // текущий файл уже доиграл (пауза попала в зазор между файлами)
 
   useEffect(() => { playerStatusRef.current = playerStatus; }, [playerStatus]);
   useEffect(() => { playIndexRef.current = playIndex; }, [playIndex]);
@@ -51,14 +58,20 @@ export default function AudioSession() {
   const clearTimer = () => {
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
   };
-
-  const releaseSound = async () => {
-    generationRef.current += 1;
-    clearTimer();
-    if (soundRef.current) {
-      soundRef.current.remove();
-      soundRef.current = null;
-    }
+  const clearWatchdog = () => {
+    if (watchdogRef.current) { clearTimeout(watchdogRef.current); watchdogRef.current = null; }
+  };
+  // Страховка от зависшего плеера: если долго нет ни ошибки, ни didJustFinish — пропускаем файл.
+  const armWatchdog = (ms: number) => {
+    clearWatchdog();
+    watchdogRef.current = setTimeout(() => {
+      if (!mountedRef.current || handledRef.current) return;
+      if (playerStatusRef.current !== "playing") return;
+      console.warn("Audio session watchdog: no playback event, skipping item", playIndexRef.current);
+      handledRef.current = true;
+      clearTimer();
+      playItemRef.current(playIndexRef.current + 1);
+    }, ms);
   };
 
   useEffect(() => {
@@ -66,19 +79,29 @@ export default function AudioSession() {
       if (!mountedRef.current) return;
       const q = queueRef.current;
       if (idx >= q.length) {
-        await releaseSound();
+        clearTimer();
+        clearWatchdog();
+        playerStatusRef.current = "done";
         setPlayerStatus("done");
         return;
       }
-      await releaseSound();
+      clearTimer();
+      handledRef.current = false;
+      endedRef.current = false;
       const generation = generationRef.current;
       setPlayIndex(idx);
       playIndexRef.current = idx;
       setPlayerStatus("playing");
       playerStatusRef.current = "playing";
       const item = q[idx];
-      const allowed = await requestAudioPlay(item.url);
+      let allowed: "ok" | "denied" | "unknown" = "unknown";
+      try {
+        allowed = await requestAudioPlay(item.url);
+      } catch {
+        allowed = "unknown";
+      }
       if (!mountedRef.current || generation !== generationRef.current) return;
+      if (playIndexRef.current !== idx) return; // пока ждали ответ лимита, пункт уже сменился (skip/stop)
       if (allowed === "denied") {
         setLimitNotice(true);
         timerRef.current = setTimeout(() => {
@@ -87,34 +110,19 @@ export default function AudioSession() {
         }, 2000);
         return;
       }
+      const player = playerRef.current;
+      if (!player) return;
       try {
-        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-        if (!mountedRef.current || generation !== generationRef.current) return;
-        const sound = createAudioPlayer({ uri: resolveAudioUrl(item.url) });
-        soundRef.current = sound;
-        let advanced = false;
-        sound.addListener("playbackStatusUpdate", (s) => {
-          if (soundRef.current !== sound || advanced) return;
-          if (s.error) {
-            console.warn("Audio session playback failed", s.error);
-            advanced = true;
-            timerRef.current = setTimeout(() => playItemRef.current(idx + 1), 500);
-            return;
-          }
-          if (!s.isLoaded || !s.didJustFinish) return;
-          if (playerStatusRef.current === "paused") return;
-          advanced = true;
-          const gapMs = s.duration > 0 ? s.duration * 1000 : 2000;
-          timerRef.current = setTimeout(() => {
-            playItemRef.current(playIndexRef.current + 1);
-          }, gapMs);
-        });
-        sound.play();
+        player.pause();
+        player.replace({ uri: resolveAudioUrl(item.url) });
+        armWatchdog(60000);
+        player.play();
       } catch (error) {
         console.warn("Audio session playback failed", error);
-        if (mountedRef.current && generation === generationRef.current) {
-          timerRef.current = setTimeout(() => playItemRef.current(idx + 1), 500);
-        }
+        if (!mountedRef.current || generation !== generationRef.current) return;
+        handledRef.current = true;
+        clearWatchdog();
+        timerRef.current = setTimeout(() => playItemRef.current(idx + 1), 500);
       }
     };
   });
@@ -127,40 +135,116 @@ export default function AudioSession() {
       extractServerAudioUrls(card.back).forEach((url) => q.push({ cardIndex, side: "back", url }));
     });
     queueRef.current = q;
-    setQueueLen(q.length);
+
+    const player = createAudioPlayer();
+    playerRef.current = player;
+    const sub = player.addListener("playbackStatusUpdate", (s) => {
+      if (!mountedRef.current) return;
+      if (s.error) {
+        if (handledRef.current) return;
+        handledRef.current = true;
+        clearWatchdog();
+        console.warn("Audio session playback failed", s.error);
+        timerRef.current = setTimeout(() => playItemRef.current(playIndexRef.current + 1), 500);
+        return;
+      }
+      if (!s.isLoaded) return;
+      if (s.duration > 0 && !s.didJustFinish) armWatchdog(s.duration * 1000 + 15000);
+      if (!s.didJustFinish) return;
+      endedRef.current = true;
+      if (playerStatusRef.current === "paused") return; // пауза в зазоре: resume пойдёт на следующий файл
+      if (handledRef.current) return;
+      handledRef.current = true;
+      clearWatchdog();
+      const gapMs = s.duration > 0 ? s.duration * 1000 : 2000;
+      timerRef.current = setTimeout(() => {
+        playItemRef.current(playIndexRef.current + 1);
+      }, gapMs);
+    });
+    void setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
 
     const timer = setTimeout(() => {
-      if (q.length === 0) setPlayerStatus("done");
-      else playItemRef.current(0);
+      if (q.length === 0) {
+        playerStatusRef.current = "done";
+        setPlayerStatus("done");
+      } else {
+        playItemRef.current(0);
+      }
     }, 300);
 
     return () => {
       mountedRef.current = false;
+      generationRef.current++;
       clearTimeout(timer);
-      void releaseSound();
+      clearTimer();
+      clearWatchdog();
+      sub.remove();
+      try { player.remove(); } catch { /* noop */ }
+      playerRef.current = null;
     };
   }, []);
 
-  const handlePauseResume = async () => {
+  // Пауза/продолжение как на сайте: пауза держит позицию в файле, продолжение
+  // играет файл С МЕСТА ПАУЗЫ; если пауза попала в зазор между файлами —
+  // продолжаем со следующего файла.
+  const handlePauseResume = () => {
     if (playerStatus === "playing") {
       clearTimer();
-      generationRef.current += 1;
+      clearWatchdog();
+      playerRef.current?.pause();
       playerStatusRef.current = "paused";
-      soundRef.current?.pause();
       setPlayerStatus("paused");
     } else if (playerStatus === "paused") {
-      playItemRef.current(playIndex);
+      if (endedRef.current) {
+        playItemRef.current(playIndexRef.current + 1);
+        return;
+      }
+      playerStatusRef.current = "playing";
+      setPlayerStatus("playing");
+      try {
+        armWatchdog(60000);
+        playerRef.current?.play();
+      } catch (error) {
+        console.warn("Audio session resume failed", error);
+        handledRef.current = true;
+        clearWatchdog();
+        timerRef.current = setTimeout(() => playItemRef.current(playIndexRef.current + 1), 500);
+      }
     }
   };
 
-  const handleStop = async () => {
-    await releaseSound();
+  // Перемотка на соседнюю карточку (как стрелки в мини-плеере на сайте).
+  const skipToCard = (delta: number) => {
+    const q = queueRef.current;
+    if (!q.length) return;
+    const curCard = q[playIndexRef.current]?.cardIndex;
+    if (curCard == null) return;
+    const target = curCard + delta;
+    if (target < 0 || target >= sessionCards.length) return;
+    const idx = q.findIndex((x) => x.cardIndex === target);
+    if (idx < 0) return;
+    clearTimer();
+    clearWatchdog();
+    handledRef.current = true; // гасим события от старого файла
+    try { playerRef.current?.pause(); } catch { /* noop */ }
+    playItemRef.current(idx);
+  };
+
+  const handleStop = () => {
+    generationRef.current++;
+    clearTimer();
+    clearWatchdog();
+    try {
+      playerRef.current?.pause();
+      playerRef.current?.remove();
+    } catch { /* noop */ }
+    playerRef.current = null;
     router.replace("/");
   };
 
   const currentItem = queueRef.current[playIndex];
   const currentCardIdx = currentItem?.cardIndex ?? 0;
-  const progress = queueLen > 0 ? (playIndex + 1) / queueLen : 0;
+  const progress = sessionCards.length > 0 ? (currentCardIdx + 1) / sessionCards.length : 0;
   const isPlaying = playerStatus === "playing";
   const webPad = Platform.OS === "web" ? 67 : 0;
   const audioColor = c.audio;
@@ -205,14 +289,11 @@ export default function AudioSession() {
             />
           </View>
           <Text style={[styles.progressLabel, { color: c.mutedForeground }]}>
-            {t.filesProgress(playIndex + 1, queueLen)}
+            {t.cardProgress(currentCardIdx + 1, sessionCards.length)}
           </Text>
         </View>
 
         <View style={[styles.cardBox, { backgroundColor: c.card, borderColor: c.border }]}>
-          <Text style={[styles.cardNumText, { color: c.mutedForeground }]}>
-            {t.cardProgress(currentCardIdx + 1, sessionCards.length)}
-          </Text>
           <View style={[styles.sidePill, { backgroundColor: audioColor + "1a" }]}>
             <Icon name={currentItem?.side === "front" ? "layers" : "check-circle"} size={14} color={audioColor} />
             <Text style={[styles.sidePillText, { color: audioColor }]}>
@@ -244,6 +325,17 @@ export default function AudioSession() {
 
         <View style={styles.controlsRow}>
           <Pressable
+            onPress={() => skipToCard(-1)}
+            disabled={playerStatus === "loading"}
+            accessibilityLabel="prev card"
+            style={({ pressed }) => [
+              styles.skipBtn,
+              { backgroundColor: c.muted, borderColor: c.border, opacity: playerStatus === "loading" ? 0.5 : pressed ? 0.75 : 1 },
+            ]}
+          >
+            <Icon name="chevron-left" size={26} color={c.mutedForeground} />
+          </Pressable>
+          <Pressable
             onPress={handlePauseResume}
             disabled={playerStatus === "loading"}
             style={({ pressed }) => [
@@ -252,6 +344,17 @@ export default function AudioSession() {
             ]}
           >
             <Icon name={isPlaying ? "pause" : "play"} size={30} color="#fff" />
+          </Pressable>
+          <Pressable
+            onPress={() => skipToCard(1)}
+            disabled={playerStatus === "loading"}
+            accessibilityLabel="next card"
+            style={({ pressed }) => [
+              styles.skipBtn,
+              { backgroundColor: c.muted, borderColor: c.border, opacity: playerStatus === "loading" ? 0.5 : pressed ? 0.75 : 1 },
+            ]}
+          >
+            <Icon name="chevron-right" size={26} color={c.mutedForeground} />
           </Pressable>
           <Pressable
             onPress={handleStop}
@@ -279,15 +382,15 @@ const styles = StyleSheet.create({
   progressFill: { height: "100%", borderRadius: 3 },
   progressLabel: { fontFamily: "Inter_400Regular", fontSize: 12, textAlign: "center", letterSpacing: 0.2 },
   cardBox: { width: "100%", borderRadius: 24, borderWidth: 1, padding: 28, alignItems: "center", gap: 18 },
-  cardNumText: { fontFamily: "Inter_500Medium", fontSize: 12, letterSpacing: 0.3 },
   sidePill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   sidePillText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
   waveRow: { flexDirection: "row", alignItems: "center", gap: 5, height: 40 },
   waveBar: { width: 5, borderRadius: 3 },
   pauseBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999 },
   pauseText: { fontFamily: "Inter_500Medium", fontSize: 13 },
-  controlsRow: { flexDirection: "row", alignItems: "center", gap: 18 },
+  controlsRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   playBtn: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", shadowColor: "#0ea5e9", shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  skipBtn: { width: 54, height: 54, borderRadius: 27, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   stopBtn: { width: 54, height: 54, borderRadius: 27, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   deckLabel: { fontFamily: "Inter_400Regular", fontSize: 12, textAlign: "center" },
   doneWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
