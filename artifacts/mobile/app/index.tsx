@@ -76,7 +76,7 @@ export default function Home() {
     [cards, sToday, sTomorrow],
   );
   // «Пользовательская колода»: фильтры хранятся на устройстве, главный экран
-  // пересчитывает колоду при их смене (экран /custom-dek сообщает через подписку).
+  // пересчитывает колоду при их смене (экран /custom-deck сообщает через подписку).
   const [customFilters, setCustomFilters] = useState<CustomFilters>(DEFAULT_CUSTOM_FILTERS);
   useEffect(() => {
     let alive = true;
