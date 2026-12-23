@@ -61,6 +61,25 @@ export type Translations = {
   deckAudioAll: string;
   deckAudioAllSubActive: string;
   deckAudioAllSubEmpty: string;
+  // custom deck (замена «Все аудио»)
+  deckCustom: string;
+  deckCustomSubActive: string;
+  deckCustomSubEmpty: string;
+  // custom deck screen (/custom-deck)
+  cdeckTitle: string;
+  cdeckTag: string;
+  cdeckScenario: string;
+  cdeckWord: string;
+  cdeckDateFrom: string;
+  cdeckDateTo: string;
+  cdeckAudio: string;
+  cdeckAudioAny: string;
+  cdeckAudioYes: string;
+  cdeckAudioNo: string;
+  cdeckMatches: (n: number) => string;
+  cdeckListen: string;
+  cdeckClear: string;
+  cdeckConfigure: string;
   // session
   sessionDefault: string;
   cardNotFound: string;
@@ -184,27 +203,28 @@ import { ru } from "./translations-ru";
 import { en } from "./translations-en";
 import { es } from "./translations-es";
 import { extra7 } from "./translations-extra-7";
+import { extra8 } from "./translations-extra-8";
 
 export const translations: Record<AppLanguage, Translations> = {
-  ru: { ...ru, ...extra7.ru },
-  en: { ...en, ...extra7.en },
-  es: { ...es, ...extra7.es },
-  pt: { ...pt, ...extra7.pt },
-  de: { ...de, ...extra7.de },
-  fr: { ...fr, ...extra7.fr },
-  ja: { ...ja, ...extra7.ja },
-  tr: { ...tr, ...extra7.tr },
-  ko: { ...ko, ...extra7.ko },
-  hi: { ...hi, ...extra7.hi },
-  it: { ...it, ...extra7.it },
-  pl: { ...pl, ...extra7.pl },
-  uk: { ...uk, ...extra7.uk },
-  nl: { ...nl, ...extra7.nl },
-  ro: { ...ro, ...extra7.ro },
-  ar: { ...ar, ...extra7.ar },
-  sh: { ...sh, ...extra7.sh },
-  el: { ...el, ...extra7.el },
-  cs: { ...cs, ...extra7.cs },
-  sv: { ...sv, ...extra7.sv },
-  hu: { ...hu, ...extra7.hu },
+  ru: { ...ru, ...extra7.ru, ...extra8.ru },
+  en: { ...en, ...extra7.en, ...extra8.en },
+  es: { ...es, ...extra7.es, ...extra8.es },
+  pt: { ...pt, ...extra7.pt, ...extra8.pt },
+  de: { ...de, ...extra7.de, ...extra8.de },
+  fr: { ...fr, ...extra7.fr, ...extra8.fr },
+  ja: { ...ja, ...extra7.ja, ...extra8.ja },
+  tr: { ...tr, ...extra7.tr, ...extra8.tr },
+  ko: { ...ko, ...extra7.ko, ...extra8.ko },
+  hi: { ...hi, ...extra7.hi, ...extra8.hi },
+  it: { ...it, ...extra7.it, ...extra8.it },
+  pl: { ...pl, ...extra7.pl, ...extra8.pl },
+  uk: { ...uk, ...extra7.uk, ...extra8.uk },
+  nl: { ...nl, ...extra7.nl, ...extra8.nl },
+  ro: { ...ro, ...extra7.ro, ...extra8.ro },
+  ar: { ...ar, ...extra7.ar, ...extra8.ar },
+  sh: { ...sh, ...extra7.sh, ...extra8.sh },
+  el: { ...el, ...extra7.el, ...extra8.el },
+  cs: { ...cs, ...extra7.cs, ...extra8.cs },
+  sv: { ...sv, ...extra7.sv, ...extra8.sv },
+  hu: { ...hu, ...extra7.hu, ...extra8.hu },
 };

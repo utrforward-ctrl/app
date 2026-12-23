@@ -10,9 +10,16 @@ import { useTranslations } from "@/hooks/useTranslations";
 import { dateSearchTokens, startOfDay, startOfTomorrow } from "@/utils/dateUtils";
 import { isAudioCard } from "@/utils/audioCardUtils";
 import { hasContent } from "@/utils/cardContent";
+import {
+  applyCustomFilters,
+  DEFAULT_CUSTOM_FILTERS,
+  loadCustomFilters,
+  subscribeCustomFilters,
+  type CustomFilters,
+} from "@/utils/customDeckFilters";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -68,13 +75,27 @@ export default function Home() {
         .map((c) => c.id),
     [cards, sToday, sTomorrow],
   );
-  const audioAllIds = useMemo(
+  // «Пользовательская колода»: фильтры хранятся на устройстве, главный экран
+  // пересчитывает колоду при их смене (экран /custom-dek сообщает через подписку).
+  const [customFilters, setCustomFilters] = useState<CustomFilters>(DEFAULT_CUSTOM_FILTERS);
+  useEffect(() => {
+    let alive = true;
+    void loadCustomFilters().then((f) => {
+      if (alive) setCustomFilters(f);
+    });
+    const unsub = subscribeCustomFilters((f) => setCustomFilters(f));
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, []);
+  const customAudioIds = useMemo(
     () =>
-      realCards
-        .filter((c) => isAudioCard(c))
+      applyCustomFilters(realCards, customFilters)
+        .filter((card) => isAudioCard(card))
         .sort((a, b) => b.createdAt - a.createdAt)
-        .map((c) => c.id),
-    [cards],
+        .map((card) => card.id),
+    [realCards, customFilters],
   );
 
   const searchIds = useMemo(() => {
@@ -107,9 +128,13 @@ export default function Home() {
     });
   };
 
-  const openAudio = (ids: string[], label: string) => {
+  // due=true для «Аудио на сегодня»: сессия самолечит очередь после первой синхронизации.
+  const openAudio = (ids: string[], label: string, due = false) => {
     if (!ids.length) return;
-    router.push({ pathname: "/audio-session", params: { ids: ids.join(","), label } });
+    router.push({
+      pathname: "/audio-session",
+      params: { ids: ids.join(","), label, ...(due ? { due: "1" } : {}) },
+    });
   };
 
   const [limitNotice, setLimitNotice] = useState(false);
@@ -283,17 +308,26 @@ export default function Home() {
             icon="volume-2"
             accent={c.audio}
             disabled={audioTodayIds.length === 0}
-            onPress={() => openAudio(audioTodayIds, t.deckAudioToday)}
+            onPress={() => openAudio(audioTodayIds, t.deckAudioToday, true)}
           />
           <DeckButton
-            title={t.deckAudioAll}
-            subtitle={audioAllIds.length ? t.deckAudioAllSubActive : t.deckAudioAllSubEmpty}
-            count={audioAllIds.length}
+            title={t.deckCustom}
+            subtitle={customAudioIds.length ? t.deckCustomSubActive : t.deckCustomSubEmpty}
+            count={customAudioIds.length}
             icon="volume-2"
             accent={c.audio}
-            disabled={audioAllIds.length === 0}
-            onPress={() => openAudio(audioAllIds, t.deckAudioAll)}
+            disabled={customAudioIds.length === 0}
+            onPress={() => openAudio(customAudioIds, t.deckCustom)}
           />
+          <Pressable
+            onPress={() => router.push("/custom-deck")}
+            style={({ pressed }) => [styles.configureLink, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Icon name="settings" size={14} color={c.mutedForeground} />
+            <Text style={[styles.configureLinkText, { color: c.mutedForeground }]}>
+              {t.cdeckConfigure}
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -392,4 +426,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: "center",
   },
+  configureLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 8,
+    marginTop: -2,
+  },
+  configureLinkText: { fontFamily: "Inter_500Medium", fontSize: 12 },
 });

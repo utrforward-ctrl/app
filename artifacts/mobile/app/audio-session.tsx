@@ -3,6 +3,7 @@ import { requestAudioPlay, useCards } from "@/contexts/CardsContext";
 import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { extractServerAudioUrls, resolveAudioUrl } from "@/utils/audioCardUtils";
+import { startOfTomorrow } from "@/utils/dateUtils";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -33,10 +34,16 @@ export default function AudioSession() {
   const t = useTranslations();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ ids?: string; label?: string }>();
-  const { cards } = useCards();
+  const params = useLocalSearchParams<{ ids?: string; label?: string; due?: string }>();
+  const { cards, synced } = useCards();
 
-  const idList = (params.ids ?? "").split(",").filter(Boolean);
+  // Фикс 24.12: очередь больше не жёстко привязана к id из параметров — при
+  // самолечении (ниже) список может сокращаться, и прогресс/перемотка должны
+  // считать по актуальному списку.
+  const [effectiveIds, setEffectiveIds] = useState<string[]>(() =>
+    (params.ids ?? "").split(",").filter(Boolean),
+  );
+  const idList = effectiveIds;
   const sessionCards = idList
     .map((id) => cards.find((card) => card.id === id))
     .filter(Boolean) as typeof cards;
@@ -246,6 +253,50 @@ export default function AudioSession() {
       disposePlayer();
     };
   }, []);
+
+  // Фикс 24.12: самолечение очереди «Аудио на сегодня». Очередь id приходит из
+  // главного экрана при клике; если в тот момент данные были из устаревшего
+  // кэша (или карточку параллельно решили на другом устройстве), после первой
+  // синхронизации выбрасываем карточки, которые уже не входят в окно
+  // «сегодня» (reviewAt >= начала завтрашнего дня) или удалённые, и
+  // пересобираем очередь воспроизведения.
+  const healedRef = useRef(false);
+  useEffect(() => {
+    if (params.due !== "1" || healedRef.current || !synced) return;
+    healedRef.current = true;
+    const horizon = startOfTomorrow(Date.now());
+    const stillDue = new Set(
+      cards.filter((cd) => cd.reviewAt < horizon).map((cd) => cd.id),
+    );
+    const nextIds = idList.filter((id) => stillDue.has(id));
+    if (nextIds.length === idList.length) return;
+    const nextCards = nextIds
+      .map((id) => cards.find((cd) => cd.id === id))
+      .filter(Boolean) as typeof cards;
+    const q: QueueItem[] = [];
+    nextCards.forEach((card, cardIndex) => {
+      extractServerAudioUrls(card.front).forEach((url) => q.push({ cardIndex, side: "front", url }));
+      extractServerAudioUrls(card.back).forEach((url) => q.push({ cardIndex, side: "back", url }));
+    });
+    setEffectiveIds(nextIds);
+    generationRef.current++;
+    clearTimer();
+    clearWatchdog();
+    handledRef.current = true; // гасим события старого файла
+    try { playerRef.current?.pause(); } catch { /* noop */ }
+    queueRef.current = q;
+    if (q.length === 0) {
+      playerStatusRef.current = "done";
+      setPlayerStatus("done");
+      return;
+    }
+    const idx = Math.min(playIndexRef.current, q.length - 1);
+    consecFailsRef.current = 0;
+    setPlayIndex(idx);
+    playIndexRef.current = idx;
+    playItemRef.current(idx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.due, synced]);
 
   // Ретрай из error-состояния: сброс счётчиков, свежий плеер, тот же файл.
   const handleRetry = () => {
