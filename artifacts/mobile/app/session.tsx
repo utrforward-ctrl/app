@@ -6,6 +6,7 @@ import { useColors } from "@/hooks/useColors";
 import { useTranslations } from "@/hooks/useTranslations";
 import { applyForget, applyManual, applyRemember } from "@/utils/srsUtils";
 import { hasContent } from "@/utils/cardContent";
+import { startOfTomorrow } from "@/utils/dateUtils";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,6 +33,7 @@ export default function Session() {
     label?: string;
     isNew?: string;
     isBrowse?: string;
+    due?: string;
   }>();
 
   const idListParam = useMemo(
@@ -43,8 +45,9 @@ export default function Session() {
   const label = params.label ?? t.sessionDefault;
   const isNewFlow = params.isNew === "1";
   const isBrowseMode = params.isBrowse === "1";
+  const isDueFlow = params.due === "1";
 
-  const { cards, updateCard, deleteCard, recordReviewDay } = useCards();
+  const { cards, updateCard, deleteCard, recordReviewDay, synced } = useCards();
   const { mirrorMode, setMirrorMode } = useSettings();
   const mirrorUsedRef = useRef(false);
   // «Помню» учитывается один раз за сессию; «Не помню» возвращает карточку в конец сессии (тоже один раз).
@@ -74,6 +77,31 @@ export default function Session() {
   const [manualMode, setManualMode] = useState(false);
   const [done, setDone] = useState(false);
   const [sessionStats, setSessionStats] = useState({ forget: 0, remember: 0, manual: 0, viewed: 0 });
+
+  // Фикс 24.12: самолечение очереди «На сегодня»/«Просроченные».
+  // Очередь id замораживается при входе в сессию; если при клике данные были из
+  // устаревшего кэша (или карточку параллельно решили на другом устройстве),
+  // после первой синхронизации убираем из очереди «призраков» — карточки,
+  // которые уже не входят в окно «сегодня» (reviewAt >= начала завтрашнего дня).
+  const queueHealedRef = useRef(false);
+  useEffect(() => {
+    if (!isDueFlow || queueHealedRef.current || !synced) return;
+    queueHealedRef.current = true;
+    const horizon = startOfTomorrow(Date.now());
+    const filtered = idList.filter((id) => {
+      const cd = cards.find((item) => item.id === id);
+      return cd ? cd.reviewAt < horizon : false;
+    });
+    if (filtered.length === idList.length) return;
+    if (filtered.length === 0) {
+      setIdList([]);
+      setDone(true);
+      return;
+    }
+    setIdList(filtered);
+    setIndex((i) => Math.min(i, filtered.length - 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDueFlow, synced]);
 
   const cardId = idList[index];
   const card = cards.find((c) => c.id === cardId);

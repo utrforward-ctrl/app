@@ -98,9 +98,13 @@ export default function Home() {
       .map((c) => c.id);
   }, [cards, query]);
 
-  const open = (ids: string[], label: string) => {
+  // due=true для колод «На сегодня»/«Просроченные»: сессия сможет самолечить очередь после синка.
+  const open = (ids: string[], label: string, due = false) => {
     if (!ids.length) return;
-    router.push({ pathname: "/session", params: { ids: ids.join(","), label } });
+    router.push({
+      pathname: "/session",
+      params: { ids: ids.join(","), label, ...(due ? { due: "1" } : {}) },
+    });
   };
 
   const openAudio = (ids: string[], label: string) => {
@@ -225,7 +229,7 @@ export default function Home() {
             icon="sun"
             accent={c.today}
             disabled={todayIds.length === 0}
-            onPress={() => open(todayIds, t.deckToday)}
+            onPress={() => open(todayIds, t.deckToday, true)}
           />
 
           <DeckButton
@@ -235,7 +239,7 @@ export default function Home() {
             icon="alert-circle"
             accent={c.overdue}
             disabled={overdueIds.length === 0}
-            onPress={() => open(overdueIds, t.deckOverdue)}
+            onPress={() => open(overdueIds, t.deckOverdue, true)}
           />
 
           <DeckButton
