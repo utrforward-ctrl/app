@@ -526,6 +526,17 @@ export function CardsProvider({ children, userId = "", accountLabel = "теку�
       if (lastState !== "active" && next === "active") {
         pollRef.current();
       }
+      // Фикс 24.12: при уходе в фон дожимаем несинхронизированные изменения,
+      // пока Android не остановил таймеры, — иначе решения, сделанные прямо
+      // перед сворачиванием, могут не доехать до сервера до следующего запуска
+      // (наблюдали 24.12 в 00:00: события дошли, карточки — нет).
+      if (lastState === "active" && next !== "active") {
+        if (syncTimer.current) {
+          clearTimeout(syncTimer.current);
+          syncTimer.current = null;
+        }
+        void pollRef.current();
+      }
       lastState = next;
     });
     return () => sub.remove();
