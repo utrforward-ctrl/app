@@ -321,10 +321,13 @@ export default function Home() {
           />
           <Pressable
             onPress={() => router.push("/custom-deck")}
-            style={({ pressed }) => [styles.configureLink, { opacity: pressed ? 0.6 : 1 }]}
+            style={({ pressed }) => [
+              styles.configureLink,
+              { backgroundColor: c.muted, borderColor: c.border, opacity: pressed ? 0.7 : 1 },
+            ]}
           >
-            <Icon name="settings" size={14} color={c.mutedForeground} />
-            <Text style={[styles.configureLinkText, { color: c.mutedForeground }]}>
+            <Icon name="settings" size={26} color={c.mutedForeground} />
+            <Text style={[styles.configureLinkText, { color: c.foreground }]}>
               {t.cdeckConfigure}
             </Text>
           </Pressable>
@@ -430,9 +433,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 8,
+    gap: 8,
+    paddingVertical: 16,
     marginTop: -2,
+    borderWidth: 1,
+    borderRadius: 16,
   },
-  configureLinkText: { fontFamily: "Inter_500Medium", fontSize: 12 },
+  configureLinkText: { fontFamily: "Inter_600SemiBold", fontSize: 24, letterSpacing: -0.3 },
 });

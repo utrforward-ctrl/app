@@ -9,7 +9,6 @@ import {
   DEFAULT_CUSTOM_FILTERS,
   loadCustomFilters,
   saveCustomFilters,
-  type AudioFilter,
   type CustomFilters,
 } from "@/utils/customDeckFilters";
 import { Stack, useRouter } from "expo-router";
@@ -49,8 +48,10 @@ export default function CustomDeck() {
     };
   }, []);
 
+  // Фильтр аудио здесь не нужен: мобильная колода только для прослушивания,
+  // и в отбор всегда добавляется требование наличия аудио на обеих сторонах.
   const update = (p: Partial<CustomFilters>) => {
-    const next = { ...filters, ...p };
+    const next = { ...filters, ...p, audio: "any" as const };
     setFilters(next);
     void saveCustomFilters(next);
   };
@@ -65,12 +66,6 @@ export default function CustomDeck() {
       params: { ids: audioMatches.map((m) => m.id).join(","), label: t.deckCustom },
     });
   };
-
-  const audioOptions: { key: AudioFilter; label: string }[] = [
-    { key: "any", label: t.cdeckAudioAny },
-    { key: "yes", label: t.cdeckAudioYes },
-    { key: "no", label: t.cdeckAudioNo },
-  ];
 
   const webPad = Platform.OS === "web" ? 67 : 0;
 
@@ -121,34 +116,6 @@ export default function CustomDeck() {
         {field(t.cdeckDateFrom, filters.dateFrom, (v) => update({ dateFrom: v }), "2026-01-01")}
         {field(t.cdeckDateTo, filters.dateTo, (v) => update({ dateTo: v }), "2026-12-31")}
 
-        <View style={styles.field}>
-          <Text style={[styles.fieldLabel, { color: c.mutedForeground }]}>{t.cdeckAudio}</Text>
-          <View style={styles.segmentRow}>
-            {audioOptions.map((opt) => (
-              <Pressable
-                key={opt.key}
-                onPress={() => update({ audio: opt.key })}
-                style={[
-                  styles.segmentBtn,
-                  {
-                    backgroundColor: filters.audio === opt.key ? c.audio + "22" : c.card,
-                    borderColor: filters.audio === opt.key ? c.audio + "55" : c.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: filters.audio === opt.key ? c.audio : c.mutedForeground },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
         <Pressable
           onPress={() => {
             setFilters(DEFAULT_CUSTOM_FILTERS);
@@ -196,16 +163,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  segmentRow: { flexDirection: "row", gap: 8 },
-  segmentBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  segmentText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
   clearBtn: {
     flexDirection: "row",
     alignItems: "center",
