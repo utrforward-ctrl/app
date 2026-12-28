@@ -96,7 +96,7 @@ export default function CustomDeck() {
       >
         <View style={styles.header}>
           <Pressable
-            onPress={() => router.replace("/")}
+            onPress={() => router.dismissAll()}
             hitSlop={10}
             style={[styles.backBtn, { backgroundColor: c.muted }]}
           >

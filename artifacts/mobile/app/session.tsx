@@ -150,7 +150,7 @@ export default function Session() {
         <View style={[styles.emptyWrap, { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 20) }]}>
           <Text style={[styles.emptyTitle, { color: c.foreground }]}>{t.cardNotFound}</Text>
           <Pressable
-            onPress={() => router.replace("/")}
+            onPress={() => router.dismissAll()}
             style={[styles.btn, { backgroundColor: c.primary }]}
           >
             <Text style={[styles.btnText, { color: c.primaryForeground }]}>{t.goHome}</Text>
@@ -167,7 +167,7 @@ export default function Session() {
         <View style={[styles.emptyWrap, { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 20) }]}>
           <Text style={[styles.mirrorHint, { color: c.foreground }]}>{t.mirrorReadonlyHint}</Text>
           <Pressable
-            onPress={() => router.replace("/")}
+            onPress={() => router.dismissAll()}
             style={[styles.btn, { backgroundColor: c.primary }]}
           >
             <Text style={[styles.btnText, { color: c.primaryForeground }]}>{t.goHome}</Text>
@@ -186,7 +186,7 @@ export default function Session() {
         setDone(true);
       } else {
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.replace("/");
+        router.dismissAll();
       }
     } else {
       setIndex(index + 1);
@@ -284,7 +284,7 @@ export default function Session() {
             </View>
           )}
           <Pressable
-            onPress={() => router.replace("/")}
+            onPress={() => router.dismissAll()}
             style={({ pressed }) => [styles.doneBtn, { backgroundColor: c.primary, opacity: pressed ? 0.85 : 1 }]}
           >
             <Icon name="chevron-left" size={16} color={c.primaryForeground} />
@@ -401,7 +401,7 @@ export default function Session() {
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + webPad + 4, backgroundColor: c.background, borderBottomColor: c.border }]}>
         <Pressable
           testID="session-back"
-          onPress={() => { hideBlocked(); editing ? finishEditing() : router.replace("/"); }}
+          onPress={() => { hideBlocked(); editing ? finishEditing() : router.dismissAll(); }}
           hitSlop={10}
           style={[styles.headerBtn, { backgroundColor: c.muted }]}
         >

@@ -363,7 +363,7 @@ export default function AudioSession() {
     clearTimer();
     clearWatchdog();
     disposePlayer();
-    router.replace("/");
+    router.dismissAll();
   };
 
   const currentItem = queueRef.current[playIndex];
@@ -386,7 +386,7 @@ export default function AudioSession() {
             {t.audioCardsDone(sessionCards.length)}
           </Text>
           <Pressable
-            onPress={() => router.replace("/")}
+            onPress={() => router.dismissAll()}
             style={({ pressed }) => [styles.doneBtn, { backgroundColor: audioColor, opacity: pressed ? 0.85 : 1 }]}
           >
             <Icon name="chevron-left" size={16} color="#fff" />
