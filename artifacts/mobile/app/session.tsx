@@ -86,6 +86,10 @@ export default function Session() {
   const queueHealedRef = useRef(false);
   useEffect(() => {
     if (!isDueFlow || queueHealedRef.current || !synced) return;
+    // Фикс 29.12: самолечение очереди только до первого ответа. Раньше при
+    // синхронизации посреди сессии индекс откатывался назад, и уже решённые
+    // карточки показывались повторно.
+    if (index > 0) { queueHealedRef.current = true; return; }
     queueHealedRef.current = true;
     const horizon = startOfTomorrow(Date.now());
     const filtered = idList.filter((id) => {
