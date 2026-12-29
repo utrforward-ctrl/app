@@ -118,7 +118,7 @@ export const en: Translations = {
   allTime: "All time",
   totalReviews: "Total reviews",
   cardLevels: "Card levels",
-  levelLabels: ["New", "+4d", "+25d", "+120d", "+365d"],
+  levelLabels: ["New", "+1d", "+4d", "+25d", "+120d", "+365d"],
 
   searchPlaceholder: "Search: text, tag or date",
 

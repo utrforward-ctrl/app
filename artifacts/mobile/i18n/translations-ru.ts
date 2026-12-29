@@ -119,7 +119,7 @@ export const ru: Translations = {
   allTime: "За всё время",
   totalReviews: "Всего решений",
   cardLevels: "Уровни карточек",
-  levelLabels: ["Новые", "+4 дн.", "+25 дн.", "+120 дн.", "+365 дн."],
+  levelLabels: ["Новые", "+1 дн.", "+4 дн.", "+25 дн.", "+120 дн.", "+365 дн."],
 
   searchPlaceholder: "Поиск: текст, тег или дата",
 

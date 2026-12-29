@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const LEVEL_COLORS = ["#94a3b8", "#3b82f6", "#0f766e", "#10b981", "#f59e0b"];
+const LEVEL_COLORS = ["#94a3b8", "#3b82f6", "#0f766e", "#10b981", "#f59e0b", "#8b5cf6"];
 
 function computeStreak(days: Set<string>): number {
   let streak = 0;
@@ -48,10 +48,11 @@ export function StatsModal({ visible, onClose }: Props) {
 
     let todayTotal = 0, todayRemember = 0, todayForget = 0;
     let allTimeSolutions = 0, allTimeForgets = 0;
-    const levels = [0, 0, 0, 0, 0];
+    // 29.12: 6 уровней = интервал, УЖЕ назначенный последним «Помню» (0 = новые, далее +1/+4/+25/+120/+365 дней).
+    const levels = [0, 0, 0, 0, 0, 0];
 
     for (const card of realCards) {
-      const lvl = Math.min(card.rememberCount ?? 0, 4);
+      const lvl = Math.min(card.rememberCount ?? 0, 5);
       levels[lvl]++;
       allTimeSolutions += card.totalReviews ?? 0;
       allTimeForgets += card.forgetCount ?? 0;
